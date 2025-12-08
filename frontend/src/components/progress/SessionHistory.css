@@ -1,0 +1,170 @@
+.session-history {
+  width: 100%;
+}
+
+.session-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.session-history-item {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  cursor: pointer;
+  transition: all var(--transition-base);
+}
+
+.session-history-item:hover {
+  border-color: var(--primary-orange);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.session-history-item:active {
+  transform: scale(0.98);
+}
+
+.session-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.session-date {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.session-duration {
+  font-size: 14px;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.session-template {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.session-training-day {
+  display: inline-block;
+  font-size: 12px;
+  color: var(--primary-orange);
+  background: linear-gradient(135deg, rgba(240, 50, 49, 0.2) 0%, rgba(250, 163, 41, 0.2) 100%);
+  border: 1px solid var(--primary-orange);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  margin-left: 8px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--text-muted);
+}
+
+.empty-state-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.3;
+}
+
+.empty-state-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: var(--text-primary);
+}
+
+.empty-state-message {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+
+.loading-state {
+  text-align: center;
+  padding: 48px 24px;
+  color: var(--text-secondary);
+}
+
+.error-state {
+  text-align: center;
+  padding: 24px;
+  color: var(--error);
+  background: var(--error-bg);
+  border: 1px solid var(--error);
+  border-radius: var(--radius-md);
+  margin-bottom: 16px;
+}
+
+/* Mobile optimization */
+@media (max-width: 768px) {
+  .session-history-item {
+    padding: 12px;
+  }
+
+  .session-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .session-date {
+    font-size: 15px;
+  }
+
+  .session-duration {
+    font-size: 13px;
+  }
+
+  .session-template {
+    font-size: 13px;
+  }
+}
+
+/* Mobile optimization */
+@media (max-width: 768px) {
+  .session-history {
+    padding: 16px;
+  }
+
+  .session-item {
+    padding: 16px;
+  }
+
+  .session-item h3 {
+    font-size: 16px;
+  }
+
+  .session-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .btn-view-details {
+    width: 100%;
+    min-height: 44px;
+    padding: 12px;
+    font-size: 16px;
+  }
+}
+
+/* Extra small devices */
+@media (max-width: 480px) {
+  .session-history {
+    padding: 12px;
+  }
+
+  .session-item {
+    padding: 12px;
+  }
+}

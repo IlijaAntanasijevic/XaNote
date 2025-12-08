@@ -1,0 +1,77 @@
+import { Routes, Route, Navigate } from 'react-router-dom'
+import ProtectedRoute from '../components/auth/ProtectedRoute'
+import LoginPage from '../components/auth/LoginPage'
+import RegisterPage from '../components/auth/RegisterPage'
+import EmailConfirmation from '../components/auth/EmailConfirmation'
+import HomePage from '../components/common/HomePage'
+import ExercisesPage from '../components/exercises/ExercisesPage'
+import TemplatesPage from '../components/templates/TemplatesPage'
+import SessionsPage from '../components/sessions/SessionsPage'
+import ProgressPage from '../components/progress/ProgressPage'
+import SessionDetail from '../components/progress/SessionDetail'
+
+const AppRoutes = () => {
+  return (
+    <Routes>
+      {/* Public routes */}
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/confirm-email" element={<EmailConfirmation />} />
+
+      {/* Protected routes */}
+      <Route
+        path="/"
+        element={
+          <ProtectedRoute>
+            <HomePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/exercises"
+        element={
+          <ProtectedRoute>
+            <ExercisesPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/templates"
+        element={
+          <ProtectedRoute>
+            <TemplatesPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/session"
+        element={
+          <ProtectedRoute>
+            <SessionsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/progress"
+        element={
+          <ProtectedRoute>
+            <ProgressPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/progress/session/:sessionId"
+        element={
+          <ProtectedRoute>
+            <SessionDetail />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Catch all - redirect to home */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}
+
+export default AppRoutes

@@ -1,0 +1,494 @@
+"""
+Tests for the SessionRepository.
+"""
+import pytest
+from datetime import datetime
+from uuid import uuid4
+from unittest.mock import Mock
+from app.repositories.session_repository import SessionRepository
+
+
+class TestSessionRepository:
+    """Test suite for SessionRepository class."""
+    
+    def test_repository_initialization(self):
+        """Test that SessionRepository initializes with correct table name."""
+        repo = SessionRepository()
+        assert repo.table_name == "workout_sessions"
+    
+    def test_repository_with_custom_client(self):
+        """Test that repository can use a custom client."""
+        mock_client = Mock()
+        repo = SessionRepository(client=mock_client)
+        assert repo._client == mock_client
+    
+    def test_create_session(self):
+        """Test creating a workout session."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.data = [{
+            "id": "session-123",
+            "user_id": "user-1",
+            "template_id": "template-1",
+            "started_at": "2024-01-01T10:00:00",
+            "status": "active",
+            "completed_at": None,
+            "created_at": "2024-01-01T10:00:00",
+            "updated_at": "2024-01-01T10:00:00"
+        }]
+        
+        mock_client.table.return_value.insert.return_value.execute.return_value = mock_response
+        
+        repo = SessionRepository(client=mock_client)
+        user_id = uuid4()
+        template_id = uuid4()
+        result = repo.create_session(user_id, template_id)
+        
+        assert result["status"] == "active"
+        assert result["user_id"] == "user-1"
+        assert result["template_id"] == "template-1"
+        mock_client.table.assert_called_with("workout_sessions")
+
+    def test_create_session_with_custom_start_time(self):
+        """Test creating a session with a custom start time."""
+        mock_client = Mock()
+        mock_response = Mock()
+        custom_time = datetime(2024, 1, 15, 14, 30, 0)
+        mock_response.data = [{
+            "id": "session-123",
+            "started_at": custom_time.isoformat(),
+            "status": "active"
+        }]
+        
+        mock_client.table.return_value.insert.return_value.execute.return_value = mock_response
+        
+        repo = SessionRepository(client=mock_client)
+        user_id = uuid4()
+        template_id = uuid4()
+        result = repo.create_session(user_id, template_id, started_at=custom_time)
+        
+        # Verify that the insert was called with the custom time
+        insert_call = mock_client.table.return_value.insert.call_args
+        assert custom_time.isoformat() in insert_call[0][0]["started_at"]
+    
+    def test_get_session_by_id(self):
+        """Test retrieving a session by ID."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.data = [{
+            "id": "session-123",
+            "user_id": "user-1",
+            "status": "active"
+        }]
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        session_id = uuid4()
+        user_id = uuid4()
+        result = repo.get_session_by_id(session_id, user_id)
+        
+        assert result is not None
+        assert result["status"] == "active"
+    
+    def test_get_session_by_id_not_found(self):
+        """Test get_session_by_id returns None when not found."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.data = []
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        session_id = uuid4()
+        user_id = uuid4()
+        result = repo.get_session_by_id(session_id, user_id)
+        
+        assert result is None
+
+    def test_get_all_sessions(self):
+        """Test retrieving all sessions for a user."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.data = [
+            {"id": "1", "status": "completed"},
+            {"id": "2", "status": "active"},
+            {"id": "3", "status": "cancelled"}
+        ]
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.select.return_value.eq.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        user_id = uuid4()
+        result = repo.get_all_sessions(user_id)
+        
+        assert len(result) == 3
+    
+    def test_get_sessions_by_status(self):
+        """Test retrieving sessions filtered by status."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.data = [
+            {"id": "1", "status": "active"},
+            {"id": "2", "status": "active"}
+        ]
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        user_id = uuid4()
+        result = repo.get_sessions_by_status(user_id, "active")
+        
+        assert len(result) == 2
+        assert all(s["status"] == "active" for s in result)
+    
+    def test_get_active_session(self):
+        """Test retrieving the active session for a user."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.data = [{"id": "active-session", "status": "active"}]
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        user_id = uuid4()
+        result = repo.get_active_session(user_id)
+        
+        assert result is not None
+        assert result["status"] == "active"
+    
+    def test_get_active_session_none(self):
+        """Test get_active_session returns None when no active session exists."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.data = []
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        user_id = uuid4()
+        result = repo.get_active_session(user_id)
+        
+        assert result is None
+
+    def test_has_active_session_true(self):
+        """Test has_active_session returns True when active session exists."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.data = [{"id": "active-session", "status": "active"}]
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        user_id = uuid4()
+        result = repo.has_active_session(user_id)
+        
+        assert result is True
+    
+    def test_has_active_session_false(self):
+        """Test has_active_session returns False when no active session exists."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.data = []
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        user_id = uuid4()
+        result = repo.has_active_session(user_id)
+        
+        assert result is False
+    
+    def test_update_session_status(self):
+        """Test updating a session's status."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.data = [{
+            "id": "session-123",
+            "status": "completed",
+            "completed_at": "2024-01-01T12:00:00"
+        }]
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.update.return_value.eq.return_value.eq.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        session_id = uuid4()
+        user_id = uuid4()
+        completed_time = datetime(2024, 1, 1, 12, 0, 0)
+        result = repo.update_session_status(session_id, user_id, "completed", completed_time)
+        
+        assert result is not None
+        assert result["status"] == "completed"
+    
+    def test_complete_session(self):
+        """Test marking a session as completed."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.data = [{
+            "id": "session-123",
+            "status": "completed"
+        }]
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.update.return_value.eq.return_value.eq.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        session_id = uuid4()
+        user_id = uuid4()
+        result = repo.complete_session(session_id, user_id)
+        
+        assert result is not None
+        assert result["status"] == "completed"
+
+    def test_cancel_session(self):
+        """Test marking a session as cancelled."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.data = [{
+            "id": "session-123",
+            "status": "cancelled"
+        }]
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.update.return_value.eq.return_value.eq.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        session_id = uuid4()
+        user_id = uuid4()
+        result = repo.cancel_session(session_id, user_id)
+        
+        assert result is not None
+        assert result["status"] == "cancelled"
+    
+    def test_delete_session(self):
+        """Test deleting a session."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.data = [{"id": "session-123"}]
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.delete.return_value.eq.return_value.eq.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        session_id = uuid4()
+        user_id = uuid4()
+        result = repo.delete_session(session_id, user_id)
+        
+        assert result is True
+    
+    def test_delete_session_not_found(self):
+        """Test delete_session returns False when not found."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.data = []
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.delete.return_value.eq.return_value.eq.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        session_id = uuid4()
+        user_id = uuid4()
+        result = repo.delete_session(session_id, user_id)
+        
+        assert result is False
+    
+    def test_session_exists(self):
+        """Test checking if a session exists."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.data = [{"id": "session-123"}]
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        session_id = uuid4()
+        user_id = uuid4()
+        result = repo.session_exists(session_id, user_id)
+        
+        assert result is True
+
+    def test_session_not_exists(self):
+        """Test session_exists returns False when not found."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.data = []
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        session_id = uuid4()
+        user_id = uuid4()
+        result = repo.session_exists(session_id, user_id)
+        
+        assert result is False
+    
+    def test_count_sessions(self):
+        """Test counting sessions for a user."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.count = 5
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.select.return_value.eq.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        user_id = uuid4()
+        result = repo.count_sessions(user_id)
+        
+        assert result == 5
+    
+    def test_count_sessions_by_status(self):
+        """Test counting sessions filtered by status."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.count = 3
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        user_id = uuid4()
+        result = repo.count_sessions(user_id, status="completed")
+        
+        assert result == 3
+    
+    def test_get_completed_sessions_ordered(self):
+        """Test retrieving completed sessions in reverse chronological order."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.data = [
+            {"id": "3", "status": "completed", "started_at": "2024-01-03T10:00:00"},
+            {"id": "2", "status": "completed", "started_at": "2024-01-02T10:00:00"},
+            {"id": "1", "status": "completed", "started_at": "2024-01-01T10:00:00"}
+        ]
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value.order.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        user_id = uuid4()
+        result = repo.get_completed_sessions(user_id, order_by_recent=True)
+        
+        assert len(result) == 3
+        # Verify order method was called with desc=True
+        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value.order.assert_called_once_with("started_at", desc=True)
+
+    def test_get_completed_sessions_unordered(self):
+        """Test retrieving completed sessions without ordering."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.data = [
+            {"id": "1", "status": "completed"},
+            {"id": "2", "status": "completed"}
+        ]
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        user_id = uuid4()
+        result = repo.get_completed_sessions(user_id, order_by_recent=False)
+        
+        assert len(result) == 2
+    
+    def test_get_session_with_exercises(self):
+        """Test retrieving a session with its exercises and sets."""
+        mock_client = Mock()
+        
+        # Mock session response
+        session_response = Mock()
+        session_response.data = [{
+            "id": "session-123",
+            "user_id": "user-1",
+            "status": "active"
+        }]
+        
+        # Mock exercises response
+        exercises_response = Mock()
+        exercises_response.data = [
+            {
+                "id": "se-1",
+                "session_id": "session-123",
+                "exercise_id": "ex-1",
+                "order_index": 0,
+                "exercises": {"id": "ex-1", "name": "Bench Press"},
+                "exercise_sets": [
+                    {"id": "set-1", "weight": 100, "reps": 10}
+                ]
+            },
+            {
+                "id": "se-2",
+                "session_id": "session-123",
+                "exercise_id": "ex-2",
+                "order_index": 1,
+                "exercises": {"id": "ex-2", "name": "Squat"},
+                "exercise_sets": []
+            }
+        ]
+        
+        # Setup mock chain for session query
+        session_query = Mock()
+        session_query.execute.return_value = session_response
+        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value = session_query
+        
+        # Setup mock chain for exercises query
+        exercises_query = Mock()
+        exercises_query.execute.return_value = exercises_response
+        mock_client.table.return_value.select.return_value.eq.return_value.order.return_value = exercises_query
+        
+        repo = SessionRepository(client=mock_client)
+        session_id = uuid4()
+        user_id = uuid4()
+        result = repo.get_session_with_exercises(session_id, user_id)
+        
+        assert result is not None
+        assert "exercises" in result
+        assert len(result["exercises"]) == 2
+        assert result["exercises"][0]["exercises"]["name"] == "Bench Press"
+    
+    def test_get_session_with_exercises_not_found(self):
+        """Test get_session_with_exercises returns None when session not found."""
+        mock_client = Mock()
+        mock_response = Mock()
+        mock_response.data = []
+        
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value = mock_query
+        
+        repo = SessionRepository(client=mock_client)
+        session_id = uuid4()
+        user_id = uuid4()
+        result = repo.get_session_with_exercises(session_id, user_id)
+        
+        assert result is None

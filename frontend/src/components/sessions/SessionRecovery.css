@@ -1,0 +1,229 @@
+.session-recovery-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+  backdrop-filter: blur(4px);
+}
+
+.session-recovery-modal {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  max-width: 500px;
+  width: 100%;
+  box-shadow: var(--shadow-lg);
+}
+
+.session-recovery-modal h2 {
+  margin: 0 0 16px 0;
+  font-size: 24px;
+  color: var(--text-primary);
+}
+
+.session-recovery-modal p {
+  margin: 0 0 24px 0;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.session-recovery-info {
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  margin-bottom: 24px;
+  border: 1px solid var(--border-primary);
+}
+
+.session-recovery-info h3 {
+  margin: 0 0 8px 0;
+  font-size: 18px;
+  color: var(--text-primary);
+}
+
+.session-recovery-info .session-meta {
+  display: flex;
+  gap: 16px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.session-recovery-info .training-day {
+  background: linear-gradient(135deg, rgba(240, 50, 49, 0.2) 0%, rgba(250, 163, 41, 0.2) 100%);
+  color: var(--primary-orange);
+  border: 1px solid var(--primary-orange);
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+}
+
+.session-recovery-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.session-recovery-actions button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-base);
+  min-height: 44px;
+}
+
+.btn-resume {
+  background: var(--success);
+  color: var(--text-primary);
+}
+
+.btn-resume:hover:not(:disabled) {
+  background: #45a049;
+  box-shadow: var(--shadow-md);
+}
+
+.btn-discard {
+  background: var(--danger-button);
+  color: var(--text-primary);
+}
+
+.btn-discard:hover:not(:disabled) {
+  background: #d32827;
+  box-shadow: var(--shadow-md);
+}
+
+.session-recovery-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .session-recovery-modal {
+    padding: 20px;
+  }
+
+  .session-recovery-modal h2 {
+    font-size: 20px;
+  }
+
+  .session-recovery-actions {
+    flex-direction: column-reverse;
+  }
+
+  .session-recovery-actions button {
+    width: 100%;
+  }
+}
+
+/* Modal Overlay (for discard confirmation) */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1100;
+  padding: 20px;
+  backdrop-filter: blur(4px);
+}
+
+.modal-content {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  max-width: 400px;
+  width: 100%;
+  box-shadow: var(--shadow-lg);
+}
+
+/* Discard Confirmation Modal */
+.discard-confirm-modal {
+  max-width: 450px;
+}
+
+.discard-confirm-modal h3 {
+  margin: 0 0 16px 0;
+  font-size: 20px;
+  color: var(--text-primary);
+}
+
+.discard-confirm-modal p {
+  margin: 0 0 12px 0;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.discard-confirm-modal .modal-note {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-bottom: 24px;
+}
+
+.discard-confirm-modal .modal-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.discard-confirm-modal .modal-actions button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-base);
+  min-height: 44px;
+}
+
+.discard-confirm-modal .btn-danger {
+  background: var(--danger-button);
+  color: var(--text-primary);
+}
+
+.discard-confirm-modal .btn-danger:hover:not(:disabled) {
+  background: #d32827;
+  box-shadow: var(--shadow-md);
+}
+
+.discard-confirm-modal .btn-cancel {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 2px solid var(--border-secondary);
+}
+
+.discard-confirm-modal .btn-cancel:hover:not(:disabled) {
+  background: var(--bg-tertiary);
+  border-color: var(--primary-orange);
+  color: var(--text-primary);
+}
+
+.discard-confirm-modal button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .discard-confirm-modal .modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .discard-confirm-modal .modal-actions button {
+    width: 100%;
+  }
+}

@@ -1,0 +1,106 @@
+.exercise-card {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-md);
+  transition: all var(--transition-base);
+}
+
+.exercise-card:hover {
+  border-color: var(--primary-orange);
+}
+
+.exercise-header {
+  margin-bottom: 16px;
+}
+
+.exercise-header h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 20px;
+}
+
+.previous-data {
+  background-color: var(--bg-tertiary);
+  padding: 12px;
+  border-radius: var(--radius-md);
+  margin-bottom: 16px;
+  border-left: 3px solid var(--primary-orange);
+}
+
+.previous-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.previous-sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.previous-set {
+  display: inline-block;
+  padding: 4px 10px;
+  background: linear-gradient(135deg, rgba(240, 50, 49, 0.2) 0%, rgba(250, 163, 41, 0.2) 100%);
+  color: var(--primary-orange);
+  border: 1px solid var(--primary-orange);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.sets-container {
+  margin-bottom: 16px;
+}
+
+.btn-add-set {
+  width: 100%;
+  padding: 12px;
+  background: var(--primary-button);
+  color: var(--text-primary);
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 500;
+  transition: all var(--transition-base);
+  min-height: 44px;
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-add-set:hover:not(:disabled) {
+  background: #e89520;
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+.btn-add-set:disabled {
+  background: var(--bg-elevated);
+  color: var(--text-disabled);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Mobile optimization */
+@media (max-width: 768px) {
+  .exercise-card {
+    padding: 16px;
+  }
+
+  .exercise-header h3 {
+    font-size: 18px;
+  }
+
+  .previous-sets {
+    flex-direction: column;
+  }
+
+  .previous-set {
+    text-align: center;
+  }
+}

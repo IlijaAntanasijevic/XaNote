@@ -1,0 +1,5 @@
+export { default as authService } from './authService'
+export { default as exerciseService } from './exerciseService'
+export { default as templateService } from './templateService'
+export { default as sessionService } from './sessionService'
+export { default as progressService } from './progressService'
