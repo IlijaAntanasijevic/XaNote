@@ -8,6 +8,7 @@ from app.models.schemas import UserCreate, UserLogin
 from app.services.auth_service import AuthService, AuthenticationError
 from app.middleware.auth import get_current_user
 from app.config import get_settings
+from app.dependencies import get_auth_service
 import logging
 
 
@@ -17,12 +18,16 @@ settings = get_settings()
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
-async def register(user_data: UserCreate) -> Dict:
+async def register(
+    user_data: UserCreate,
+    auth_service: AuthService = Depends(get_auth_service)
+) -> Dict:
     """
-    Register a new user account and send confirmation email.
+    Register a new user account using pre-initialized service.
     
     Args:
         user_data: User registration data (email and password)
+        auth_service: Pre-initialized AuthService from container
         
     Returns:
         Dict containing user data and confirmation message
@@ -30,8 +35,6 @@ async def register(user_data: UserCreate) -> Dict:
     Raises:
         HTTPException: If registration fails
     """
-    auth_service = AuthService()
-    
     try:
         # Get frontend URL from settings
         result = await auth_service.register(user_data, base_url=settings.frontend_url)
@@ -51,12 +54,16 @@ async def register(user_data: UserCreate) -> Dict:
 
 
 @router.get("/confirm-email")
-async def confirm_email(token: str) -> Dict:
+async def confirm_email(
+    token: str,
+    auth_service: AuthService = Depends(get_auth_service)
+) -> Dict:
     """
-    Confirm user email with token.
+    Confirm user email with token using pre-initialized service.
     
     Args:
         token: Email confirmation token from URL
+        auth_service: Pre-initialized AuthService from container
         
     Returns:
         Dict with confirmation status
@@ -64,8 +71,6 @@ async def confirm_email(token: str) -> Dict:
     Raises:
         HTTPException: If confirmation fails
     """
-    auth_service = AuthService()
-    
     try:
         result = await auth_service.confirm_email(token)
         return result
@@ -83,12 +88,16 @@ async def confirm_email(token: str) -> Dict:
 
 
 @router.post("/login")
-async def login(credentials: UserLogin) -> Dict:
+async def login(
+    credentials: UserLogin,
+    auth_service: AuthService = Depends(get_auth_service)
+) -> Dict:
     """
-    Authenticate a user and create a session.
+    Authenticate a user using pre-initialized service.
     
     Args:
         credentials: User login credentials (email and password)
+        auth_service: Pre-initialized AuthService from container
         
     Returns:
         Dict containing user data and session information
@@ -96,8 +105,6 @@ async def login(credentials: UserLogin) -> Dict:
     Raises:
         HTTPException: If login fails or email not confirmed
     """
-    auth_service = AuthService()
-    
     try:
         result = await auth_service.login(credentials)
         return {
@@ -161,12 +168,16 @@ async def get_current_user_info(current_user: Dict = Depends(get_current_user)) 
 
 
 @router.post("/refresh")
-async def refresh_token(refresh_token: str) -> Dict:
+async def refresh_token(
+    refresh_token: str,
+    auth_service: AuthService = Depends(get_auth_service)
+) -> Dict:
     """
-    Refresh an expired access token using a refresh token.
+    Refresh an expired access token using pre-initialized service.
     
     Args:
         refresh_token: The refresh token
+        auth_service: Pre-initialized AuthService from container
         
     Returns:
         Dict containing new session information
@@ -174,8 +185,6 @@ async def refresh_token(refresh_token: str) -> Dict:
     Raises:
         HTTPException: If refresh fails
     """
-    auth_service = AuthService()
-    
     try:
         result = await auth_service.refresh_session(refresh_token)
         return {

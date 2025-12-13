@@ -174,18 +174,21 @@ class AuthService:
             if not response.user or not response.session:
                 raise AuthenticationError("Login failed: Invalid credentials")
             
-            # Check if email is confirmed
+            # Check if email is confirmed using optimized query with new index
+            # This query benefits from idx_email_confirmations_user_confirmed index
             email_confirmed = await self.is_email_confirmed(response.user.id)
             if not email_confirmed:
                 # Sign out the user
                 self.client.auth.sign_out()
                 raise AuthenticationError("Please confirm your email before logging in")
             
+            # Return email_confirmed status in response to cache on client side
             return {
                 "user": {
                     "id": response.user.id,
                     "email": response.user.email,
-                    "created_at": response.user.created_at
+                    "created_at": response.user.created_at,
+                    "email_confirmed": True  # Cache confirmation status in session
                 },
                 "session": {
                     "access_token": response.session.access_token,

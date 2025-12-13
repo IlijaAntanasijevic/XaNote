@@ -8,6 +8,7 @@ from supabase import Client
 from app.repositories.exercise_repository import ExerciseRepository
 from app.models.schemas import ExerciseCreate, ExerciseUpdate
 from app.database import get_supabase_client
+from app.cache.cache_manager import get_cache
 
 
 class ExerciseNotFoundError(Exception):
@@ -51,7 +52,13 @@ class ExerciseService:
         Raises:
             Exception: If the database operation fails
         """
-        return self.repository.create_exercise(user_id, exercise_data.name)
+        result = self.repository.create_exercise(user_id, exercise_data.name)
+        
+        # Invalidate exercise cache
+        cache = get_cache()
+        cache.invalidate(f"exercises:{user_id}:*")
+        
+        return result
     
     async def get_exercise(self, exercise_id: UUID, user_id: UUID) -> Dict[str, Any]:
         """
@@ -84,7 +91,21 @@ class ExerciseService:
         Returns:
             List of dictionaries containing exercises sorted alphabetically by name
         """
-        return self.repository.get_all_exercises(user_id, sort_alphabetically=True)
+        # Check cache first
+        cache = get_cache()
+        cache_key = f"exercises:{user_id}:all"
+        
+        cached_result = cache.get(cache_key)
+        if cached_result is not None:
+            return cached_result
+        
+        # Cache miss - fetch from database
+        exercises = self.repository.get_all_exercises(user_id, sort_alphabetically=True)
+        
+        # Store in cache for 5 minutes (300 seconds)
+        cache.set(cache_key, exercises, ttl=300)
+        
+        return exercises
     
     async def update_exercise(
         self, 
@@ -115,6 +136,10 @@ class ExerciseService:
         if not updated_exercise:
             raise ExerciseNotFoundError(f"Exercise with ID {exercise_id} not found")
         
+        # Invalidate exercise cache
+        cache = get_cache()
+        cache.invalidate(f"exercises:{user_id}:*")
+        
         return updated_exercise
     
     async def delete_exercise(self, exercise_id: UUID, user_id: UUID) -> None:
@@ -135,6 +160,10 @@ class ExerciseService:
         
         if not deleted:
             raise ExerciseNotFoundError(f"Exercise with ID {exercise_id} not found")
+        
+        # Invalidate exercise cache
+        cache = get_cache()
+        cache.invalidate(f"exercises:{user_id}:*")
     
     async def search_exercises(self, user_id: UUID, query: str) -> List[Dict[str, Any]]:
         """

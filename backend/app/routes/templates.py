@@ -7,7 +7,9 @@ from uuid import UUID
 
 from app.models.schemas import WorkoutTemplateCreate, WorkoutTemplateUpdate, WorkoutTemplate
 from app.services.template_service import TemplateService, TemplateNotFoundError
-from app.middleware.auth import get_current_user_id, get_user_context
+from app.middleware.auth import get_current_user_id, get_user_context, get_pooled_client
+from app.database import get_supabase_client
+from app.dependencies import get_template_service
 import logging
 
 
@@ -19,15 +21,17 @@ router = APIRouter(prefix="/api/templates", tags=["templates"])
 async def create_template(
     template_data: WorkoutTemplateCreate,
     exercise_ids: Optional[List[UUID]] = Body(None, description="Optional list of exercise IDs to add to template"),
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    template_service: TemplateService = Depends(get_template_service)
 ) -> Dict:
     """
-    Create a new workout template.
+    Create a new workout template using pre-initialized service.
     
     Args:
         template_data: Template creation data (name)
         exercise_ids: Optional list of exercise UUIDs to add to template in order
         user_context: Tuple of (user_id, access_token) from dependency
+        template_service: Pre-initialized TemplateService from container
         
     Returns:
         Dict containing the created template with exercises
@@ -36,10 +40,16 @@ async def create_template(
         HTTPException: If creation fails
     """
     user_id, access_token = user_context
-    template_service = TemplateService(access_token=access_token)
     
     try:
-        result = await template_service.create_template(
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.template_service import TemplateService
+        temp_service = TemplateService(client=authenticated_client)
+        
+        result = await temp_service.create_template(
             UUID(user_id), 
             template_data,
             exercise_ids
@@ -54,13 +64,15 @@ async def create_template(
 
 @router.get("", response_model=List[WorkoutTemplate])
 async def get_all_templates(
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    template_service: TemplateService = Depends(get_template_service)
 ) -> List[Dict]:
     """
-    Get all workout templates for the current user.
+    Get all workout templates using pre-initialized service.
     
     Args:
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        template_service: Pre-initialized TemplateService from container
         
     Returns:
         List of workout templates
@@ -69,10 +81,16 @@ async def get_all_templates(
         HTTPException: If retrieval fails
     """
     user_id, access_token = user_context
-    template_service = TemplateService(access_token=access_token)
     
     try:
-        templates = await template_service.get_all_templates(UUID(user_id))
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.template_service import TemplateService
+        temp_service = TemplateService(client=authenticated_client)
+        
+        templates = await temp_service.get_all_templates(UUID(user_id))
         return templates
     except Exception as e:
         raise HTTPException(
@@ -84,14 +102,16 @@ async def get_all_templates(
 @router.get("/{template_id}", response_model=Dict)
 async def get_template(
     template_id: UUID,
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    template_service: TemplateService = Depends(get_template_service)
 ) -> Dict:
     """
-    Get a specific workout template by ID with all associated exercises.
+    Get a specific workout template using pre-initialized service.
     
     Args:
         template_id: UUID of the template
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        template_service: Pre-initialized TemplateService from container
         
     Returns:
         Dict containing the template with exercises
@@ -100,10 +120,16 @@ async def get_template(
         HTTPException: If template not found or retrieval fails
     """
     user_id, access_token = user_context
-    template_service = TemplateService(access_token=access_token)
     
     try:
-        template = await template_service.get_template(template_id, UUID(user_id))
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.template_service import TemplateService
+        temp_service = TemplateService(client=authenticated_client)
+        
+        template = await temp_service.get_template(template_id, UUID(user_id))
         return template
     except TemplateNotFoundError as e:
         raise HTTPException(
@@ -122,10 +148,11 @@ async def update_template(
     template_id: UUID,
     template_data: WorkoutTemplateUpdate,
     exercise_ids: Optional[List[UUID]] = Body(None, description="Optional list of exercise IDs to replace current exercises"),
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    template_service: TemplateService = Depends(get_template_service)
 ) -> Dict:
     """
-    Update a workout template's name and/or exercises.
+    Update a workout template using pre-initialized service.
     
     Note: This updates the template but preserves historical workout sessions
     created from it, as per requirements 3.4 and 3.5.
@@ -135,6 +162,7 @@ async def update_template(
         template_data: Template update data (name)
         exercise_ids: Optional list of exercise UUIDs to replace current exercises
         user_context: Tuple of (user_id, access_token) from dependency
+        template_service: Pre-initialized TemplateService from container
         
     Returns:
         Dict containing the updated template with exercises
@@ -143,10 +171,16 @@ async def update_template(
         HTTPException: If template not found or update fails
     """
     user_id, access_token = user_context
-    template_service = TemplateService(access_token=access_token)
     
     try:
-        updated_template = await template_service.update_template(
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.template_service import TemplateService
+        temp_service = TemplateService(client=authenticated_client)
+        
+        updated_template = await temp_service.update_template(
             template_id, 
             UUID(user_id), 
             template_data,
@@ -168,26 +202,34 @@ async def update_template(
 @router.delete("/{template_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_template(
     template_id: UUID,
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    template_service: TemplateService = Depends(get_template_service)
 ) -> None:
     """
-    Delete a workout template.
+    Delete a workout template using pre-initialized service.
     
     Note: This removes the template but preserves historical workout sessions
     created from it, as per requirements 3.4 and 3.5.
     
     Args:
         template_id: UUID of the template to delete
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        template_service: Pre-initialized TemplateService from container
         
     Raises:
         HTTPException: If template not found or deletion fails
     """
     user_id, access_token = user_context
-    template_service = TemplateService(access_token=access_token)
     
     try:
-        await template_service.delete_template(template_id, UUID(user_id))
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.template_service import TemplateService
+        temp_service = TemplateService(client=authenticated_client)
+        
+        await temp_service.delete_template(template_id, UUID(user_id))
     except TemplateNotFoundError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

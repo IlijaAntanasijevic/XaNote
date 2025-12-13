@@ -413,7 +413,7 @@ class TestSessionRepository:
         
         mock_query = Mock()
         mock_query.execute.return_value = mock_response
-        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value = mock_query
+        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value.order.return_value = mock_query
         
         repo = SessionRepository(client=mock_client)
         user_id = uuid4()
@@ -425,46 +425,40 @@ class TestSessionRepository:
         """Test retrieving a session with its exercises and sets."""
         mock_client = Mock()
         
-        # Mock session response
-        session_response = Mock()
-        session_response.data = [{
+        # Mock the nested select response with all data in one query
+        mock_response = Mock()
+        mock_response.data = {
             "id": "session-123",
             "user_id": "user-1",
-            "status": "active"
-        }]
+            "status": "active",
+            "template_id": "template-1",
+            "workout_templates": {"name": "Test Template"},
+            "session_exercises": [
+                {
+                    "id": "se-1",
+                    "session_id": "session-123",
+                    "exercise_id": "ex-1",
+                    "order_index": 0,
+                    "exercises": {"id": "ex-1", "name": "Bench Press"},
+                    "exercise_sets": [
+                        {"id": "set-1", "weight": 100, "reps": 10}
+                    ]
+                },
+                {
+                    "id": "se-2",
+                    "session_id": "session-123",
+                    "exercise_id": "ex-2",
+                    "order_index": 1,
+                    "exercises": {"id": "ex-2", "name": "Squat"},
+                    "exercise_sets": []
+                }
+            ]
+        }
         
-        # Mock exercises response
-        exercises_response = Mock()
-        exercises_response.data = [
-            {
-                "id": "se-1",
-                "session_id": "session-123",
-                "exercise_id": "ex-1",
-                "order_index": 0,
-                "exercises": {"id": "ex-1", "name": "Bench Press"},
-                "exercise_sets": [
-                    {"id": "set-1", "weight": 100, "reps": 10}
-                ]
-            },
-            {
-                "id": "se-2",
-                "session_id": "session-123",
-                "exercise_id": "ex-2",
-                "order_index": 1,
-                "exercises": {"id": "ex-2", "name": "Squat"},
-                "exercise_sets": []
-            }
-        ]
-        
-        # Setup mock chain for session query
-        session_query = Mock()
-        session_query.execute.return_value = session_response
-        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value = session_query
-        
-        # Setup mock chain for exercises query
-        exercises_query = Mock()
-        exercises_query.execute.return_value = exercises_response
-        mock_client.table.return_value.select.return_value.eq.return_value.order.return_value = exercises_query
+        # Setup mock chain for the single nested query
+        mock_query = Mock()
+        mock_query.execute.return_value = mock_response
+        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value.single.return_value = mock_query
         
         repo = SessionRepository(client=mock_client)
         session_id = uuid4()
@@ -475,16 +469,17 @@ class TestSessionRepository:
         assert "exercises" in result
         assert len(result["exercises"]) == 2
         assert result["exercises"][0]["exercises"]["name"] == "Bench Press"
+        assert result["template_name"] == "Test Template"
     
     def test_get_session_with_exercises_not_found(self):
         """Test get_session_with_exercises returns None when session not found."""
         mock_client = Mock()
         mock_response = Mock()
-        mock_response.data = []
+        mock_response.data = None
         
         mock_query = Mock()
         mock_query.execute.return_value = mock_response
-        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value = mock_query
+        mock_client.table.return_value.select.return_value.eq.return_value.eq.return_value.single.return_value = mock_query
         
         repo = SessionRepository(client=mock_client)
         session_id = uuid4()

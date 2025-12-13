@@ -29,7 +29,6 @@ class TestTemplateRepository:
             "id": "template-123",
             "user_id": "user-1",
             "name": "Push Day",
-            "training_day": "Monday",
             "created_at": "2024-01-01T00:00:00",
             "updated_at": "2024-01-01T00:00:00"
         }]
@@ -38,32 +37,29 @@ class TestTemplateRepository:
         
         repo = TemplateRepository(client=mock_client)
         user_id = uuid4()
-        result = repo.create_template(user_id, "Push Day", "Monday")
+        result = repo.create_template(user_id, "Push Day")
         
         assert result["name"] == "Push Day"
-        assert result["training_day"] == "Monday"
         mock_client.table.assert_called_with("workout_templates")
     
     def test_create_template_strips_whitespace(self):
-        """Test that create_template strips whitespace from name and training_day."""
+        """Test that create_template strips whitespace from name."""
         mock_client = Mock()
         mock_response = Mock()
         mock_response.data = [{
             "id": "template-123",
-            "name": "Pull Day",
-            "training_day": "Wednesday"
+            "name": "Pull Day"
         }]
         
         mock_client.table.return_value.insert.return_value.execute.return_value = mock_response
         
         repo = TemplateRepository(client=mock_client)
         user_id = uuid4()
-        result = repo.create_template(user_id, "  Pull Day  ", "  Wednesday  ")
+        result = repo.create_template(user_id, "  Pull Day  ")
         
         # Verify that the insert was called with stripped values
         insert_call = mock_client.table.return_value.insert.call_args
         assert insert_call[0][0]["name"] == "Pull Day"
-        assert insert_call[0][0]["training_day"] == "Wednesday"
     
     def test_get_template_by_id(self):
         """Test retrieving a template by ID."""
@@ -147,14 +143,13 @@ class TestTemplateRepository:
         assert result is not None
         assert result["name"] == "Updated Push Day"
     
-    def test_update_template_training_day_only(self):
-        """Test updating only the training day."""
+    def test_update_template_name_change_only(self):
+        """Test updating only the name."""
         mock_client = Mock()
         mock_response = Mock()
         mock_response.data = [{
             "id": "template-123",
-            "name": "Push Day",
-            "training_day": "Tuesday"
+            "name": "Updated Name"
         }]
         
         mock_query = Mock()
@@ -164,19 +159,18 @@ class TestTemplateRepository:
         repo = TemplateRepository(client=mock_client)
         template_id = uuid4()
         user_id = uuid4()
-        result = repo.update_template(template_id, user_id, training_day="Tuesday")
+        result = repo.update_template(template_id, user_id, name="Updated Name")
         
         assert result is not None
-        assert result["training_day"] == "Tuesday"
+        assert result["name"] == "Updated Name"
     
-    def test_update_template_both_fields(self):
-        """Test updating both name and training day."""
+    def test_update_template_name_change(self):
+        """Test updating the name."""
         mock_client = Mock()
         mock_response = Mock()
         mock_response.data = [{
             "id": "template-123",
-            "name": "New Name",
-            "training_day": "New Day"
+            "name": "New Name"
         }]
         
         mock_query = Mock()
@@ -186,11 +180,10 @@ class TestTemplateRepository:
         repo = TemplateRepository(client=mock_client)
         template_id = uuid4()
         user_id = uuid4()
-        result = repo.update_template(template_id, user_id, name="New Name", training_day="New Day")
+        result = repo.update_template(template_id, user_id, name="New Name")
         
         assert result is not None
         assert result["name"] == "New Name"
-        assert result["training_day"] == "New Day"
     
     def test_update_template_no_changes(self):
         """Test update with no changes returns existing template."""

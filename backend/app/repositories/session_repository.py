@@ -249,7 +249,8 @@ class SessionRepository(BaseRepository):
         """
         Retrieve all completed sessions for a user with template info.
         
-        Uses JOIN to fetch template data in a single query for better performance.
+        Uses nested select to fetch only required fields in a single query for better performance.
+        Returns only summary data without exercise sets.
         
         Args:
             user_id: UUID of the user
@@ -258,10 +259,11 @@ class SessionRepository(BaseRepository):
         Returns:
             List of dictionaries containing completed sessions with template info
         """
-        # Use JOIN to fetch template data in a single query (prevents N+1 problem)
+        # Use nested select with field selection (not *)
+        # Return only summary data without exercise sets
         query = (
             self.client.table(self.table_name)
-            .select("*, workout_templates(name, training_day)")
+            .select("id, started_at, completed_at, status, template_id, workout_templates(name)")
             .eq("user_id", str(user_id))
             .eq("status", "completed")
         )
@@ -282,7 +284,6 @@ class SessionRepository(BaseRepository):
             # Extract template info if it exists
             if session.get("workout_templates"):
                 session["template_name"] = session["workout_templates"].get("name")
-                session["training_day"] = session["workout_templates"].get("training_day")
                 # Remove the nested object to keep response clean
                 del session["workout_templates"]
             sessions.append(session)
@@ -297,6 +298,9 @@ class SessionRepository(BaseRepository):
         """
         Retrieve a session with all its associated exercises and sets.
         
+        Uses nested select to get session, exercises, and sets in one query.
+        Optimized field selection to reduce payload size.
+        
         Args:
             session_id: UUID of the session
             user_id: UUID of the user (for data isolation)
@@ -305,43 +309,46 @@ class SessionRepository(BaseRepository):
             Dict containing the session with 'exercises' key containing ordered exercises,
             or None if session not found
         """
-        # Get the session
-        session = self.get_session_by_id(session_id, user_id)
+        # Use nested select with optimized field selection
+        # Only select required fields from nested objects to reduce payload size
+        query = (
+            self.client.table(self.table_name)
+            .select("*, workout_templates(name), session_exercises(*, exercises(id, name), exercise_sets(id, set_number, weight, reps, session_exercise_id))")
+            .eq("id", str(session_id))
+            .eq("user_id", str(user_id))
+            .single()
+        )
         
-        if not session:
+        try:
+            response = query.execute()
+        except Exception:
+            # Session not found
             return None
         
-        # Get template info if available
-        if session.get("template_id"):
-            template_query = (
-                self.client.table("workout_templates")
-                .select("name, training_day")
-                .eq("id", session["template_id"])
-                .single()
-            )
-            template_response = template_query.execute()
-            
-            if template_response.data:
-                session["template_name"] = template_response.data.get("name")
-                session["training_day"] = template_response.data.get("training_day")
+        if not response.data:
+            return None
         
-        # Get associated exercises with their sets
-        query = (
-            self.client.table("session_exercises")
-            .select("*, exercises(*), exercise_sets(*)")
-            .eq("session_id", str(session_id))
-            .order("order_index")
-        )
-        response = query.execute()
+        session = response.data
         
-        exercises = response.data if response.data else []
+        # Extract template info if available
+        if session.get("workout_templates"):
+            session["template_name"] = session["workout_templates"].get("name")
+            del session["workout_templates"]
+        
+        # Extract and order exercises
+        exercises = session.get("session_exercises", [])
+        
+        # Sort exercises by order_index
+        exercises = sorted(exercises, key=lambda e: e.get("order_index", 0))
         
         # Flatten exercise data for easier frontend access
         for exercise in exercises:
             if exercise.get("exercises"):
                 exercise["exercise_name"] = exercise["exercises"].get("name")
         
-        # Add exercises to session dict
+        # Replace session_exercises with exercises for cleaner response
         session["exercises"] = exercises
+        if "session_exercises" in session:
+            del session["session_exercises"]
         
         return session

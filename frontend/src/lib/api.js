@@ -8,16 +8,18 @@ const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 30000, // 30 second timeout
+  timeout: 10000, // 10 second timeout (reduced from 30s for faster failure detection)
 })
 
-// Request interceptor to add auth token
+// Request interceptor to add auth token and track timing
 apiClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('access_token')
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
+    // Track request start time for performance logging
+    config.metadata = { startTime: Date.now() }
     return config
   },
   (error) => {
@@ -27,9 +29,23 @@ apiClient.interceptors.request.use(
 
 // Helper function to get user-friendly error message
 const getErrorMessage = (error) => {
+  // Calculate request duration if available
+  const duration = error.config?.metadata?.startTime 
+    ? Date.now() - error.config.metadata.startTime 
+    : null;
+  
   // Network errors
   if (error.code === 'ECONNABORTED') {
-    return 'Request timed out. Please check your connection and try again.';
+    const timeoutMsg = duration 
+      ? `Request timed out after ${duration}ms. Please check your connection and try again.`
+      : 'Request timed out. Please check your connection and try again.';
+    
+    // Log slow request details for debugging
+    if (duration) {
+      console.warn(`[API Timeout] ${error.config.method?.toUpperCase()} ${error.config.url} - ${duration}ms`);
+    }
+    
+    return timeoutMsg;
   }
   
   if (error.code === 'ERR_NETWORK' || !error.response) {
@@ -92,11 +108,37 @@ const getErrorMessage = (error) => {
 // No automatic retries - let the user decide if they want to retry
 // This prevents duplicate requests and error messages
 
-// Response interceptor for error handling
+// Response interceptor for error handling and performance logging
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Log slow requests (>500ms)
+    const duration = response.config?.metadata?.startTime 
+      ? Date.now() - response.config.metadata.startTime 
+      : null;
+    
+    if (duration && duration > 500) {
+      console.warn(
+        `[Slow Request] ${response.config.method?.toUpperCase()} ${response.config.url} - ${duration}ms`,
+        { status: response.status, endpoint: response.config.url }
+      );
+    }
+    
+    return response;
+  },
   (error) => {
     const originalRequest = error.config;
+    
+    // Log request duration for errors
+    const duration = originalRequest?.metadata?.startTime 
+      ? Date.now() - originalRequest.metadata.startTime 
+      : null;
+    
+    if (duration) {
+      console.error(
+        `[API Error] ${originalRequest.method?.toUpperCase()} ${originalRequest.url} - ${duration}ms`,
+        { status: error.response?.status, error: error.message }
+      );
+    }
 
     // Handle authentication errors
     if (error.response?.status === 401) {

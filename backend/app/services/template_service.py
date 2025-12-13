@@ -8,6 +8,7 @@ from supabase import Client
 from app.repositories.template_repository import TemplateRepository
 from app.database import get_supabase_client
 from app.models.schemas import WorkoutTemplateCreate, WorkoutTemplateUpdate
+from app.cache.cache_manager import get_cache
 
 
 class TemplateNotFoundError(Exception):
@@ -77,6 +78,10 @@ class TemplateService:
         else:
             template["exercises"] = []
         
+        # Invalidate template cache
+        cache = get_cache()
+        cache.invalidate(f"templates:{user_id}:*")
+        
         return template
     
     async def get_template(self, template_id: UUID, user_id: UUID) -> Dict[str, Any]:
@@ -110,7 +115,21 @@ class TemplateService:
         Returns:
             List of dictionaries containing templates
         """
-        return self.repository.get_all_templates(user_id)
+        # Check cache first
+        cache = get_cache()
+        cache_key = f"templates:{user_id}:all"
+        
+        cached_result = cache.get(cache_key)
+        if cached_result is not None:
+            return cached_result
+        
+        # Cache miss - fetch from database
+        templates = self.repository.get_all_templates(user_id)
+        
+        # Store in cache for 5 minutes (300 seconds)
+        cache.set(cache_key, templates, ttl=300)
+        
+        return templates
     
     async def update_template(
         self, 
@@ -154,6 +173,10 @@ class TemplateService:
         # Fetch the complete template with exercises
         template = self.repository.get_template_with_exercises(template_id, user_id)
         
+        # Invalidate template cache
+        cache = get_cache()
+        cache.invalidate(f"templates:{user_id}:*")
+        
         return template
     
     async def delete_template(self, template_id: UUID, user_id: UUID) -> None:
@@ -175,6 +198,10 @@ class TemplateService:
         
         if not deleted:
             raise TemplateNotFoundError(f"Template with ID {template_id} not found")
+        
+        # Invalidate template cache
+        cache = get_cache()
+        cache.invalidate(f"templates:{user_id}:*")
     
     async def add_exercise_to_template(
         self, 
@@ -207,6 +234,10 @@ class TemplateService:
         # Add the exercise
         self.repository.add_exercise_to_template(template_id, exercise_id, next_order)
         
+        # Invalidate template cache
+        cache = get_cache()
+        cache.invalidate(f"templates:{user_id}:*")
+        
         # Return updated template
         return self.repository.get_template_with_exercises(template_id, user_id)
     
@@ -237,6 +268,10 @@ class TemplateService:
         # Remove the exercise
         self.repository.remove_exercise_from_template(template_id, exercise_id)
         
+        # Invalidate template cache
+        cache = get_cache()
+        cache.invalidate(f"templates:{user_id}:*")
+        
         # Return updated template
         return self.repository.get_template_with_exercises(template_id, user_id)
     
@@ -266,6 +301,10 @@ class TemplateService:
         
         # Set the new exercise order
         self.repository.set_template_exercises(template_id, exercise_ids)
+        
+        # Invalidate template cache
+        cache = get_cache()
+        cache.invalidate(f"templates:{user_id}:*")
         
         # Return updated template
         return self.repository.get_template_with_exercises(template_id, user_id)

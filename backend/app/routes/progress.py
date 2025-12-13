@@ -7,6 +7,8 @@ from uuid import UUID
 
 from app.services.progress_service import ProgressService
 from app.middleware.auth import get_current_user_id, get_user_context
+from app.database import get_supabase_client
+from app.dependencies import get_progress_service
 import logging
 
 
@@ -17,16 +19,18 @@ router = APIRouter(prefix="/api/progress", tags=["progress"])
 @router.get("/sessions", response_model=List[Dict])
 async def get_session_history(
     limit: Optional[int] = None,
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    progress_service: ProgressService = Depends(get_progress_service)
 ) -> List[Dict]:
     """
-    Get workout session history in reverse chronological order.
+    Get workout session history using pre-initialized service.
     
     Returns all completed sessions ordered by most recent first.
     
     Args:
         limit: Optional limit on number of sessions to return
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        progress_service: Pre-initialized ProgressService from container
         
     Returns:
         List of completed sessions with basic details
@@ -37,10 +41,16 @@ async def get_session_history(
     Validates: Requirements 6.1
     """
     user_id, access_token = user_context
-    progress_service = ProgressService(access_token=access_token)
     
     try:
-        sessions = await progress_service.get_session_history(
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.progress_service import ProgressService
+        temp_service = ProgressService(client=authenticated_client)
+        
+        sessions = await temp_service.get_session_history(
             UUID(user_id),
             limit=limit
         )
@@ -55,16 +65,18 @@ async def get_session_history(
 @router.get("/sessions/{session_id}", response_model=Dict)
 async def get_session_detail(
     session_id: UUID,
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    progress_service: ProgressService = Depends(get_progress_service)
 ) -> Dict:
     """
-    Get detailed information for a specific workout session.
+    Get detailed information for a specific workout session using pre-initialized service.
     
     Returns the session with all exercises, sets, weights, and reps.
     
     Args:
         session_id: UUID of the session
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        progress_service: Pre-initialized ProgressService from container
         
     Returns:
         Dict containing complete session details
@@ -76,10 +88,16 @@ async def get_session_detail(
     Validates: Requirements 6.2
     """
     user_id, access_token = user_context
-    progress_service = ProgressService(access_token=access_token)
     
     try:
-        session = await progress_service.get_session_detail(
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.progress_service import ProgressService
+        temp_service = ProgressService(client=authenticated_client)
+        
+        session = await temp_service.get_session_detail(
             session_id,
             UUID(user_id)
         )
@@ -103,17 +121,19 @@ async def get_session_detail(
 @router.get("/exercise/{exercise_id}", response_model=Dict)
 async def get_exercise_progression(
     exercise_id: UUID,
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    progress_service: ProgressService = Depends(get_progress_service)
 ) -> Dict:
     """
-    Get progression data for a specific exercise.
+    Get progression data for a specific exercise using pre-initialized service.
     
     Returns all sessions containing the exercise with weight and rep data,
     ordered chronologically to show progression over time.
     
     Args:
         exercise_id: UUID of the exercise
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        progress_service: Pre-initialized ProgressService from container
         
     Returns:
         Dict containing exercise info and progression data
@@ -125,10 +145,16 @@ async def get_exercise_progression(
     Validates: Requirements 6.3, 6.4
     """
     user_id, access_token = user_context
-    progress_service = ProgressService(access_token=access_token)
     
     try:
-        progression_data = await progress_service.get_exercise_progression_data(
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.progress_service import ProgressService
+        temp_service = ProgressService(client=authenticated_client)
+        
+        progression_data = await temp_service.get_exercise_progression_data(
             UUID(user_id),
             exercise_id
         )
@@ -152,16 +178,18 @@ async def get_exercise_progression(
 @router.get("/exercise/{exercise_id}/sessions", response_model=List[Dict])
 async def get_sessions_by_exercise(
     exercise_id: UUID,
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    progress_service: ProgressService = Depends(get_progress_service)
 ) -> List[Dict]:
     """
-    Get all completed sessions containing a specific exercise.
+    Get all completed sessions containing a specific exercise using pre-initialized service.
     
     Filters workout history to show only sessions that include the specified exercise.
     
     Args:
         exercise_id: UUID of the exercise
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        progress_service: Pre-initialized ProgressService from container
         
     Returns:
         List of sessions containing the exercise
@@ -172,10 +200,16 @@ async def get_sessions_by_exercise(
     Validates: Requirements 6.3
     """
     user_id, access_token = user_context
-    progress_service = ProgressService(access_token=access_token)
     
     try:
-        sessions = await progress_service.get_sessions_by_exercise(
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.progress_service import ProgressService
+        temp_service = ProgressService(client=authenticated_client)
+        
+        sessions = await temp_service.get_sessions_by_exercise(
             UUID(user_id),
             exercise_id
         )
@@ -189,10 +223,11 @@ async def get_sessions_by_exercise(
 
 @router.get("/summary", response_model=Dict)
 async def get_progress_summary(
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    progress_service: ProgressService = Depends(get_progress_service)
 ) -> Dict:
     """
-    Get an overall progress summary for the user.
+    Get an overall progress summary using pre-initialized service.
     
     Provides high-level statistics about workout history including:
     - Total completed sessions
@@ -201,7 +236,8 @@ async def get_progress_summary(
     - Most frequently used exercises
     
     Args:
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        progress_service: Pre-initialized ProgressService from container
         
     Returns:
         Dict containing summary statistics
@@ -210,10 +246,16 @@ async def get_progress_summary(
         HTTPException: If retrieval fails
     """
     user_id, access_token = user_context
-    progress_service = ProgressService(access_token=access_token)
     
     try:
-        summary = await progress_service.get_progress_summary(UUID(user_id))
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.progress_service import ProgressService
+        temp_service = ProgressService(client=authenticated_client)
+        
+        summary = await temp_service.get_progress_summary(UUID(user_id))
         return summary
     except Exception as e:
         raise HTTPException(
@@ -225,10 +267,11 @@ async def get_progress_summary(
 @router.get("/template/{template_id}/last-workout", response_model=Optional[Dict])
 async def get_last_template_workout(
     template_id: UUID,
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    progress_service: ProgressService = Depends(get_progress_service)
 ) -> Optional[Dict]:
     """
-    Get the last completed workout data for a specific template.
+    Get the last completed workout data for a specific template using pre-initialized service.
     
     Returns exercise data with sets from the most recent completed session
     using this template. Useful for auto-populating weights/reps when
@@ -236,7 +279,8 @@ async def get_last_template_workout(
     
     Args:
         template_id: UUID of the template
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        progress_service: Pre-initialized ProgressService from container
         
     Returns:
         Dict mapping exercise_id to sets data, or None if no previous workout
@@ -245,10 +289,16 @@ async def get_last_template_workout(
         HTTPException: If retrieval fails
     """
     user_id, access_token = user_context
-    progress_service = ProgressService(access_token=access_token)
     
     try:
-        last_workout = await progress_service.get_last_template_workout(
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.progress_service import ProgressService
+        temp_service = ProgressService(client=authenticated_client)
+        
+        last_workout = await temp_service.get_last_template_workout(
             UUID(user_id),
             template_id
         )

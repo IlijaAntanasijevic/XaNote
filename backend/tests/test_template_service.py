@@ -19,7 +19,6 @@ class TestTemplateService:
             "id": "template-123",
             "user_id": "user-1",
             "name": "Push Day",
-            "training_day": "Monday",
             "created_at": "2024-01-01T00:00:00",
             "updated_at": "2024-01-01T00:00:00"
         }
@@ -29,16 +28,14 @@ class TestTemplateService:
         
         user_id = uuid4()
         template_data = WorkoutTemplateCreate(
-            name="Push Day",
-            training_day="Monday"
+            name="Push Day"
         )
         result = await service.create_template(user_id, template_data)
         
         assert result["name"] == "Push Day"
-        assert result["training_day"] == "Monday"
         assert "exercises" in result
         assert result["exercises"] == []
-        mock_repo.create_template.assert_called_once_with(user_id, "Push Day", "Monday")
+        mock_repo.create_template.assert_called_once_with(user_id, "Push Day")
     
     @pytest.mark.asyncio
     async def test_create_template_with_exercises(self):
@@ -141,14 +138,13 @@ class TestTemplateService:
     
     @pytest.mark.asyncio
     async def test_update_template(self):
-        """Test updating a template's name and training day."""
+        """Test updating a template's name."""
         mock_repo = Mock()
         template_id = uuid4()
         mock_repo.update_template.return_value = {
             "id": str(template_id),
             "user_id": "user-1",
             "name": "Upper Body",
-            "training_day": "Tuesday",
             "created_at": "2024-01-01T00:00:00",
             "updated_at": "2024-01-02T00:00:00"
         }
@@ -156,7 +152,6 @@ class TestTemplateService:
             "id": str(template_id),
             "user_id": "user-1",
             "name": "Upper Body",
-            "training_day": "Tuesday",
             "exercises": []
         }
         
@@ -165,15 +160,13 @@ class TestTemplateService:
         
         user_id = uuid4()
         update_data = WorkoutTemplateUpdate(
-            name="Upper Body",
-            training_day="Tuesday"
+            name="Upper Body"
         )
         result = await service.update_template(template_id, user_id, update_data)
         
         assert result["name"] == "Upper Body"
-        assert result["training_day"] == "Tuesday"
         mock_repo.update_template.assert_called_once_with(
-            template_id, user_id, "Upper Body", "Tuesday"
+            template_id, user_id, "Upper Body"
         )
     
     @pytest.mark.asyncio
