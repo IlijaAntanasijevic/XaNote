@@ -27,7 +27,6 @@
 
 .toast:hover {
   transform: translateX(-4px);
-  box-shadow: var(--shadow-glow);
 }
 
 @keyframes slideIn {

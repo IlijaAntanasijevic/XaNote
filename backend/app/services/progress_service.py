@@ -114,6 +114,7 @@ class ProgressService:
         Retrieve all completed sessions containing a specific exercise.
         
         Filters workout history to show only sessions that include the specified exercise.
+        Optimized to use a single JOIN query instead of Python filtering.
         
         Args:
             user_id: UUID of the user
@@ -124,48 +125,38 @@ class ProgressService:
             
         Validates: Requirements 6.3
         """
-        # Use a single query with JOIN to get sessions containing this exercise
-        # This is much faster than the N+1 approach
+        # Use a single query with JOIN at database level instead of Python filtering
+        # This is much more efficient than fetching all sessions and filtering in Python
         query = (
             self.client.table("workout_sessions")
-            .select("*, workout_templates(name, training_day)")
+            .select("id, started_at, completed_at, status, template_id, workout_templates(name)")
             .eq("user_id", str(user_id))
             .eq("status", "completed")
+            .in_(
+                "id",
+                self.client.table("session_exercises")
+                .select("session_id")
+                .eq("exercise_id", str(exercise_id))
+            )
             .order("started_at", desc=True)
         )
+        
         response = query.execute()
         
         if not response.data:
             return []
         
-        # Get all session IDs that contain this exercise in a single query
-        session_ids = [s["id"] for s in response.data]
-        sessions_with_exercise_query = (
-            self.client.table("session_exercises")
-            .select("session_id")
-            .eq("exercise_id", str(exercise_id))
-            .in_("session_id", session_ids)
-        )
-        sessions_with_exercise_response = sessions_with_exercise_query.execute()
-        
-        # Create a set of session IDs that contain this exercise
-        matching_session_ids = {
-            item["session_id"] 
-            for item in sessions_with_exercise_response.data
-        } if sessions_with_exercise_response.data else set()
-        
-        # Filter and flatten the results
-        filtered_sessions = []
+        # Flatten template data for easier access
+        sessions = []
         for session in response.data:
-            if session["id"] in matching_session_ids:
-                # Flatten template data
-                if session.get("workout_templates"):
-                    session["template_name"] = session["workout_templates"].get("name")
-                    session["training_day"] = session["workout_templates"].get("training_day")
-                    del session["workout_templates"]
-                filtered_sessions.append(session)
+            # Extract template info if it exists
+            if session.get("workout_templates"):
+                session["template_name"] = session["workout_templates"].get("name")
+                # Remove the nested object to keep response clean
+                del session["workout_templates"]
+            sessions.append(session)
         
-        return filtered_sessions
+        return sessions
     
     async def get_exercise_progression_data(
         self, 
@@ -246,11 +237,11 @@ class ProgressService:
             for item in session_exercises_response.data
         }
         
-        # Get all sets for these session_exercises in one query
+        # Get all sets for these session_exercises in one query with optimized field selection
         session_exercise_ids = [item["id"] for item in session_exercises_response.data]
         sets_query = (
             self.client.table("exercise_sets")
-            .select("*")
+            .select("session_exercise_id, set_number, weight, reps")
             .in_("session_exercise_id", session_exercise_ids)
             .order("set_number")
         )
@@ -349,31 +340,40 @@ class ProgressService:
         if not response.data:
             return None
         
-        result = {}
+        # Collect all session_exercise_ids for batch query
+        session_exercise_ids = [se["id"] for se in response.data]
         
+        # Batch query: Get all sets for all session_exercises in one query using IN clause
+        sets_query = (
+            self.client.table("exercise_sets")
+            .select("*")
+            .in_("session_exercise_id", session_exercise_ids)
+            .order("set_number")
+        )
+        sets_response = sets_query.execute()
+        
+        # Group sets by session_exercise_id
+        sets_by_session_exercise = {}
+        if sets_response.data:
+            for set_data in sets_response.data:
+                se_id = set_data["session_exercise_id"]
+                if se_id not in sets_by_session_exercise:
+                    sets_by_session_exercise[se_id] = []
+                sets_by_session_exercise[se_id].append({
+                    "set_number": set_data["set_number"],
+                    "weight": float(set_data["weight"]),
+                    "reps": int(set_data["reps"])
+                })
+        
+        # Build result mapping exercise_id to sets
+        result = {}
         for session_exercise in response.data:
             exercise_id = session_exercise["exercise_id"]
             session_exercise_id = session_exercise["id"]
             
-            # Get sets for this exercise
-            sets_query = (
-                self.client.table("exercise_sets")
-                .select("*")
-                .eq("session_exercise_id", str(session_exercise_id))
-                .order("set_number")
-            )
-            sets_response = sets_query.execute()
-            
-            if sets_response.data:
+            if session_exercise_id in sets_by_session_exercise:
                 result[exercise_id] = {
-                    "sets": [
-                        {
-                            "set_number": set_data["set_number"],
-                            "weight": float(set_data["weight"]),
-                            "reps": int(set_data["reps"])
-                        }
-                        for set_data in sets_response.data
-                    ]
+                    "sets": sets_by_session_exercise[session_exercise_id]
                 }
         
         return result
@@ -383,6 +383,7 @@ class ProgressService:
         Get an overall progress summary for the user.
         
         Provides high-level statistics about workout history.
+        Optimized to use COUNT queries instead of fetching all records.
         
         Args:
             user_id: UUID of the user
@@ -396,12 +397,17 @@ class ProgressService:
                 "most_frequent_exercises": List[Dict]
             }
         """
-        # Get total completed sessions count
+        # Get total completed sessions count using direct COUNT query
         total_sessions = self.session_repository.count_sessions(user_id, status="completed")
         
-        # Get total exercises count
-        all_exercises = self.exercise_repository.get_all_exercises(user_id)
-        total_exercises = len(all_exercises)
+        # Get total exercises count using COUNT query instead of fetching all records
+        exercises_count_response = (
+            self.client.table("exercises")
+            .select("*", count="exact")
+            .eq("user_id", str(user_id))
+            .execute()
+        )
+        total_exercises = exercises_count_response.count if exercises_count_response.count is not None else 0
         
         # Get recent sessions (last 5)
         recent_sessions = await self.get_session_history(user_id, limit=5)

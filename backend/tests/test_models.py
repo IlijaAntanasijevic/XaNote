@@ -76,25 +76,23 @@ class TestWorkoutTemplateModels:
 
     def test_template_create_valid(self):
         """Test creating a valid workout template."""
-        template = WorkoutTemplateCreate(name="Push Day", training_day="Monday")
+        template = WorkoutTemplateCreate(name="Push Day")
         assert template.name == "Push Day"
-        assert template.training_day == "Monday"
 
     def test_template_create_empty_name(self):
         """Test template creation with empty name."""
         with pytest.raises(ValidationError):
-            WorkoutTemplateCreate(name="", training_day="Monday")
+            WorkoutTemplateCreate(name="")
 
     def test_template_create_empty_training_day(self):
-        """Test template creation with empty training day."""
+        """Test template creation with empty name (whitespace only)."""
         with pytest.raises(ValidationError):
-            WorkoutTemplateCreate(name="Push Day", training_day="")
+            WorkoutTemplateCreate(name="   ")
 
     def test_template_create_strips_whitespace(self):
         """Test template creation strips whitespace."""
-        template = WorkoutTemplateCreate(name="  Push Day  ", training_day="  Monday  ")
+        template = WorkoutTemplateCreate(name="  Push Day  ")
         assert template.name == "Push Day"
-        assert template.training_day == "Monday"
 
 
 class TestTemplateExerciseModels:

@@ -71,7 +71,11 @@ class TemplateRepository(BaseRepository):
         Returns:
             List of dictionaries containing templates
         """
-        return self.get_all(user_id)
+        # Select only required fields for list view (not *)
+        # Do not include full exercise details in list view
+        query = self.client.table(self.table_name).select("id, name, user_id, created_at, updated_at").eq("user_id", str(user_id))
+        response = query.execute()
+        return response.data if response.data else []
     
     def update_template(
         self, 

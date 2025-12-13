@@ -74,11 +74,15 @@ class ExerciseRepository(BaseRepository):
         """
         if sort_alphabetically:
             # Use Supabase's order method for alphabetical sorting
-            query = self.client.table(self.table_name).select("*").eq("user_id", str(user_id)).order("name")
+            # Select only required fields for list view (not *)
+            query = self.client.table(self.table_name).select("id, name, user_id, created_at, updated_at").eq("user_id", str(user_id)).order("name")
             response = query.execute()
             return response.data if response.data else []
         else:
-            return self.get_all(user_id)
+            # For non-sorted queries, also use field selection
+            query = self.client.table(self.table_name).select("id, name, user_id, created_at, updated_at").eq("user_id", str(user_id))
+            response = query.execute()
+            return response.data if response.data else []
     
     def update_exercise(self, exercise_id: UUID, user_id: UUID, name: str) -> Optional[Dict[str, Any]]:
         """

@@ -13,7 +13,9 @@ from app.services.session_service import (
     ActiveSessionExistsError,
     SessionNotActiveError
 )
-from app.middleware.auth import get_current_user_id, get_user_context, get_user_context
+from app.middleware.auth import get_current_user_id, get_user_context, get_pooled_client
+from app.database import get_supabase_client
+from app.dependencies import get_session_service, get_set_service
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/sessions", tags=["sessions"])
@@ -22,10 +24,11 @@ router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=Dict)
 async def create_session(
     session_data: WorkoutSessionCreate,
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    session_service: SessionService = Depends(get_session_service)
 ) -> Dict:
     """
-    Create a new workout session from a template.
+    Create a new workout session using pre-initialized service.
     
     This endpoint:
     - Checks for existing active sessions (enforces single active session constraint)
@@ -35,7 +38,8 @@ async def create_session(
     
     Args:
         session_data: Session creation data containing template_id
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        session_service: Pre-initialized SessionService from container
         
     Returns:
         Dict containing the created session with exercises
@@ -45,10 +49,16 @@ async def create_session(
         HTTPException 400: If creation fails
     """
     user_id, access_token = user_context
-    session_service = SessionService(access_token=access_token)
     
     try:
-        result = await session_service.create_session_from_template(
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.session_service import SessionService
+        temp_service = SessionService(client=authenticated_client)
+        
+        result = await temp_service.create_session_from_template(
             UUID(user_id), 
             session_data
         )
@@ -68,13 +78,15 @@ async def create_session(
 
 @router.get("", response_model=List[WorkoutSession])
 async def get_all_sessions(
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    session_service: SessionService = Depends(get_session_service)
 ) -> List[Dict]:
     """
-    Get all workout sessions for the current user.
+    Get all workout sessions using pre-initialized service.
     
     Args:
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        session_service: Pre-initialized SessionService from container
         
     Returns:
         List of workout sessions
@@ -83,10 +95,16 @@ async def get_all_sessions(
         HTTPException: If retrieval fails
     """
     user_id, access_token = user_context
-    session_service = SessionService(access_token=access_token)
     
     try:
-        sessions = await session_service.get_all_sessions(UUID(user_id))
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.session_service import SessionService
+        temp_service = SessionService(client=authenticated_client)
+        
+        sessions = await temp_service.get_all_sessions(UUID(user_id))
         return sessions
     except Exception as e:
         raise HTTPException(
@@ -97,13 +115,15 @@ async def get_all_sessions(
 
 @router.get("/active", response_model=Optional[Dict])
 async def get_active_session(
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    session_service: SessionService = Depends(get_session_service)
 ) -> Optional[Dict]:
     """
-    Get the active workout session for the current user, if one exists.
+    Get the active workout session using pre-initialized service.
     
     Args:
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        session_service: Pre-initialized SessionService from container
         
     Returns:
         Dict containing the active session with exercises, or None if no active session
@@ -112,10 +132,16 @@ async def get_active_session(
         HTTPException: If retrieval fails
     """
     user_id, access_token = user_context
-    session_service = SessionService(access_token=access_token)
     
     try:
-        active_session = await session_service.get_active_session(UUID(user_id))
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.session_service import SessionService
+        temp_service = SessionService(client=authenticated_client)
+        
+        active_session = await temp_service.get_active_session(UUID(user_id))
         return active_session
     except Exception as e:
         raise HTTPException(
@@ -127,14 +153,16 @@ async def get_active_session(
 @router.get("/{session_id}", response_model=Dict)
 async def get_session(
     session_id: UUID,
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    session_service: SessionService = Depends(get_session_service)
 ) -> Dict:
     """
-    Get a specific workout session by ID with all exercises and sets.
+    Get a specific workout session using pre-initialized service.
     
     Args:
         session_id: UUID of the session
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        session_service: Pre-initialized SessionService from container
         
     Returns:
         Dict containing the session with exercises
@@ -143,10 +171,16 @@ async def get_session(
         HTTPException: If session not found or retrieval fails
     """
     user_id, access_token = user_context
-    session_service = SessionService(access_token=access_token)
     
     try:
-        session = await session_service.get_session(session_id, UUID(user_id))
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.session_service import SessionService
+        temp_service = SessionService(client=authenticated_client)
+        
+        session = await temp_service.get_session(session_id, UUID(user_id))
         return session
     except SessionNotFoundError as e:
         raise HTTPException(
@@ -164,15 +198,17 @@ async def get_session(
 async def update_session(
     session_id: UUID,
     session_data: WorkoutSessionUpdate,
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    session_service: SessionService = Depends(get_session_service)
 ) -> Dict:
     """
-    Update a workout session's status or completion time.
+    Update a workout session using pre-initialized service.
     
     Args:
         session_id: UUID of the session to update
         session_data: Session update data
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        session_service: Pre-initialized SessionService from container
         
     Returns:
         Dict containing the updated session
@@ -181,10 +217,16 @@ async def update_session(
         HTTPException: If session not found or update fails
     """
     user_id, access_token = user_context
-    session_service = SessionService(access_token=access_token)
     
     try:
-        updated_session = await session_service.update_session(
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.session_service import SessionService
+        temp_service = SessionService(client=authenticated_client)
+        
+        updated_session = await temp_service.update_session(
             session_id, 
             UUID(user_id), 
             session_data
@@ -205,10 +247,11 @@ async def update_session(
 @router.post("/{session_id}/complete", response_model=Dict)
 async def complete_session(
     session_id: UUID,
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    session_service: SessionService = Depends(get_session_service)
 ) -> Dict:
     """
-    Mark a workout session as completed.
+    Mark a workout session as completed using pre-initialized service.
     
     This endpoint:
     - Verifies the session exists and is active
@@ -218,7 +261,8 @@ async def complete_session(
     
     Args:
         session_id: UUID of the session to complete
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        session_service: Pre-initialized SessionService from container
         
     Returns:
         Dict containing the completed session with duration
@@ -228,10 +272,16 @@ async def complete_session(
         HTTPException 400: If session is not active or completion fails
     """
     user_id, access_token = user_context
-    session_service = SessionService(access_token=access_token)
     
     try:
-        completed_session = await session_service.complete_session(
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.session_service import SessionService
+        temp_service = SessionService(client=authenticated_client)
+        
+        completed_session = await temp_service.complete_session(
             session_id, 
             UUID(user_id)
         )
@@ -256,10 +306,11 @@ async def complete_session(
 @router.post("/{session_id}/cancel", response_model=Dict)
 async def cancel_session(
     session_id: UUID,
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    session_service: SessionService = Depends(get_session_service)
 ) -> Dict:
     """
-    Mark a workout session as cancelled.
+    Mark a workout session as cancelled using pre-initialized service.
     
     This endpoint:
     - Verifies the session exists and is active
@@ -269,7 +320,8 @@ async def cancel_session(
     
     Args:
         session_id: UUID of the session to cancel
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        session_service: Pre-initialized SessionService from container
         
     Returns:
         Dict containing the cancelled session
@@ -279,10 +331,16 @@ async def cancel_session(
         HTTPException 400: If session is not active or cancellation fails
     """
     user_id, access_token = user_context
-    session_service = SessionService(access_token=access_token)
     
     try:
-        cancelled_session = await session_service.cancel_session(
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.session_service import SessionService
+        temp_service = SessionService(client=authenticated_client)
+        
+        cancelled_session = await temp_service.cancel_session(
             session_id, 
             UUID(user_id)
         )
@@ -307,26 +365,34 @@ async def cancel_session(
 @router.delete("/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_session(
     session_id: UUID,
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    session_service: SessionService = Depends(get_session_service)
 ) -> None:
     """
-    Delete a workout session.
+    Delete a workout session using pre-initialized service.
     
     Note: This will also delete all associated session_exercises and exercise_sets
     due to database CASCADE constraints.
     
     Args:
         session_id: UUID of the session to delete
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        session_service: Pre-initialized SessionService from container
         
     Raises:
         HTTPException: If session not found or deletion fails
     """
     user_id, access_token = user_context
-    session_service = SessionService(access_token=access_token)
     
     try:
-        await session_service.delete_session(session_id, UUID(user_id))
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.session_service import SessionService
+        temp_service = SessionService(client=authenticated_client)
+        
+        await temp_service.delete_session(session_id, UUID(user_id))
     except SessionNotFoundError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -350,10 +416,11 @@ from decimal import Decimal
 async def create_set(
     session_id: UUID,
     set_data: ExerciseSetCreate,
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    set_service: SetService = Depends(get_set_service)
 ) -> Dict:
     """
-    Create a new exercise set for a session exercise.
+    Create a new exercise set using pre-initialized service.
     
     If weight and reps are not provided in the request, they will be populated
     with values from the most recent set for this exercise.
@@ -361,7 +428,8 @@ async def create_set(
     Args:
         session_id: UUID of the workout session
         set_data: Set creation data containing session_exercise_id, weight, and reps
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        set_service: Pre-initialized SetService from container
         
     Returns:
         Dict containing the created set
@@ -371,11 +439,17 @@ async def create_set(
         HTTPException 400: If creation fails
     """
     user_id, access_token = user_context
-    set_service = SetService(access_token=access_token)
     
     try:
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.set_service import SetService
+        temp_service = SetService(client=authenticated_client)
+        
         # Create the set with data from request
-        result = await set_service.create_set(
+        result = await temp_service.create_set(
             session_exercise_id=set_data.session_exercise_id,
             weight=set_data.weight,
             reps=set_data.reps,
@@ -399,10 +473,11 @@ async def update_set(
     session_id: UUID,
     set_id: UUID,
     set_data: ExerciseSetUpdate,
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    set_service: SetService = Depends(get_set_service)
 ) -> Dict:
     """
-    Update an exercise set's weight and/or reps.
+    Update an exercise set using pre-initialized service.
     
     Changes are persisted immediately.
     
@@ -410,7 +485,8 @@ async def update_set(
         session_id: UUID of the workout session
         set_id: UUID of the set to update
         set_data: Set update data containing optional weight and reps
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        set_service: Pre-initialized SetService from container
         
     Returns:
         Dict containing the updated set
@@ -420,10 +496,16 @@ async def update_set(
         HTTPException 400: If update fails
     """
     user_id, access_token = user_context
-    set_service = SetService(access_token=access_token)
     
     try:
-        updated_set = await set_service.update_set(
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.set_service import SetService
+        temp_service = SetService(client=authenticated_client)
+        
+        updated_set = await temp_service.update_set(
             set_id=set_id,
             weight=set_data.weight,
             reps=set_data.reps,
@@ -446,27 +528,35 @@ async def update_set(
 async def delete_set(
     session_id: UUID,
     set_id: UUID,
-    user_context: Tuple[str, str] = Depends(get_user_context)
+    user_context: Tuple[str, str] = Depends(get_user_context),
+    set_service: SetService = Depends(get_set_service)
 ) -> None:
     """
-    Delete an exercise set.
+    Delete an exercise set using pre-initialized service.
     
     The set is removed from the database.
     
     Args:
         session_id: UUID of the workout session
         set_id: UUID of the set to delete
-        user_id: Current authenticated user ID (from dependency)
+        user_context: Tuple of (user_id, access_token) from dependency
+        set_service: Pre-initialized SetService from container
         
     Raises:
         HTTPException 404: If set not found
         HTTPException 400: If deletion fails
     """
     user_id, access_token = user_context
-    set_service = SetService(access_token=access_token)
     
     try:
-        await set_service.delete_set(
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.set_service import SetService
+        temp_service = SetService(client=authenticated_client)
+        
+        await temp_service.delete_set(
             set_id=set_id,
             user_id=UUID(user_id)
         )

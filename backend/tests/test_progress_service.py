@@ -158,62 +158,41 @@ class TestProgressService:
     @pytest.mark.asyncio
     async def test_get_sessions_by_exercise(self, progress_service, user_id, exercise_id, mock_client):
         """Test filtering sessions by exercise."""
-        # Mock completed sessions
+        # Mock completed sessions - now using optimized JOIN query
         session1_id = uuid4()
-        session2_id = uuid4()
         template_id = uuid4()
-        mock_sessions = [
+        
+        # Mock the optimized workout_sessions query response with JOIN
+        mock_sessions_response = Mock()
+        mock_sessions_response.data = [
             {
                 "id": str(session1_id),
                 "template_id": str(template_id),
-                "started_at": "2024-01-02T10:00:00Z"
-            },
-            {
-                "id": str(session2_id),
-                "template_id": str(template_id),
-                "started_at": "2024-01-01T10:00:00Z"
+                "started_at": "2024-01-02T10:00:00Z",
+                "completed_at": "2024-01-02T11:00:00Z",
+                "status": "completed",
+                "workout_templates": {"name": "Test Template"}
             }
         ]
         
-        progress_service.session_repository.get_completed_sessions = Mock(
-            return_value=mock_sessions
-        )
+        # Setup mock chain for the optimized single query
+        mock_table = Mock()
+        mock_table.select.return_value = mock_table
+        mock_table.eq.return_value = mock_table
+        mock_table.in_.return_value = mock_table
+        mock_table.order.return_value = mock_table
+        mock_table.execute.return_value = mock_sessions_response
         
-        # Track call count for session_exercises queries
-        call_count = [0]
-        
-        # Create separate mock tables for different queries
-        def table_side_effect(table_name):
-            mock_table = Mock()
-            mock_table.select.return_value = mock_table
-            mock_table.eq.return_value = mock_table
-            mock_table.single.return_value = mock_table
-            
-            if table_name == "session_exercises":
-                # First call for session1 - has exercise
-                # Second call for session2 - no exercise
-                def execute_side_effect():
-                    call_count[0] += 1
-                    if call_count[0] == 1:
-                        return Mock(data=[{"id": str(uuid4())}])
-                    else:
-                        return Mock(data=[])
-                mock_table.execute = Mock(side_effect=execute_side_effect)
-            elif table_name == "workout_templates":
-                mock_table.execute.return_value = Mock(
-                    data={"name": "Test Template", "training_day": "Push"}
-                )
-            
-            return mock_table
-        
-        mock_client.table = Mock(side_effect=table_side_effect)
+        mock_client.table.return_value = mock_table
         
         # Call the method
         result = await progress_service.get_sessions_by_exercise(user_id, exercise_id)
         
-        # Verify only session1 is returned
+        # Verify session1 is returned with flattened template data
         assert len(result) == 1
         assert result[0]["id"] == str(session1_id)
+        assert result[0]["template_name"] == "Test Template"
+        assert "workout_templates" not in result[0]  # Should be flattened
     
     @pytest.mark.asyncio
     async def test_get_exercise_progression_data(self, progress_service, user_id, exercise_id, mock_client):
@@ -249,14 +228,15 @@ class TestProgressService:
         mock_client.table.return_value = mock_table
         mock_table.select.return_value = mock_table
         mock_table.eq.return_value = mock_table
+        mock_table.in_.return_value = mock_table
         mock_table.order.return_value = mock_table
         
-        # Mock responses
+        # Mock responses - now using batch queries
         mock_table.execute.side_effect = [
-            Mock(data=[{"id": str(session_exercise_id)}]),  # session_exercise
-            Mock(data=[  # sets
-                {"set_number": 1, "weight": "100.0", "reps": 10},
-                {"set_number": 2, "weight": "100.0", "reps": 10}
+            Mock(data=[{"id": str(session_exercise_id), "session_id": str(session_id)}]),  # session_exercises batch query
+            Mock(data=[  # sets batch query
+                {"session_exercise_id": str(session_exercise_id), "set_number": 1, "weight": "100.0", "reps": 10},
+                {"session_exercise_id": str(session_exercise_id), "set_number": 2, "weight": "100.0", "reps": 10}
             ])
         ]
         
@@ -289,14 +269,9 @@ class TestProgressService:
         # Mock counts
         progress_service.session_repository.count_sessions = Mock(return_value=10)
         
-        # Mock exercises
-        mock_exercises = [
-            {"id": str(uuid4()), "name": f"Exercise {i}"}
-            for i in range(5)
-        ]
-        progress_service.exercise_repository.get_all_exercises = Mock(
-            return_value=mock_exercises
-        )
+        # Mock optimized exercises count query
+        mock_exercises_count_response = Mock()
+        mock_exercises_count_response.count = 5
         
         # Mock recent sessions
         mock_recent = [
@@ -308,15 +283,31 @@ class TestProgressService:
         
         # Mock session_exercises query for frequency
         mock_table = Mock()
-        mock_client.table.return_value = mock_table
         mock_table.select.return_value = mock_table
+        mock_table.eq.return_value = mock_table
         mock_table.in_.return_value = mock_table
         
         exercise_id = uuid4()
-        mock_table.execute.return_value = Mock(data=[
-            {"exercise_id": str(exercise_id), "exercises": {"name": "Bench Press"}},
-            {"exercise_id": str(exercise_id), "exercises": {"name": "Bench Press"}},
-        ])
+        
+        # Setup mock to handle both exercises count query and session_exercises query
+        def mock_table_side_effect(table_name):
+            if table_name == "exercises":
+                exercises_table = Mock()
+                exercises_table.select.return_value = exercises_table
+                exercises_table.eq.return_value = exercises_table
+                exercises_table.execute.return_value = mock_exercises_count_response
+                return exercises_table
+            else:  # session_exercises table
+                se_table = Mock()
+                se_table.select.return_value = se_table
+                se_table.in_.return_value = se_table
+                se_table.execute.return_value = Mock(data=[
+                    {"exercise_id": str(exercise_id), "exercises": {"name": "Bench Press"}},
+                    {"exercise_id": str(exercise_id), "exercises": {"name": "Bench Press"}},
+                ])
+                return se_table
+        
+        mock_client.table.side_effect = mock_table_side_effect
         
         # Call the method
         result = await progress_service.get_progress_summary(user_id)
