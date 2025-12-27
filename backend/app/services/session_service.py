@@ -237,10 +237,9 @@ class SessionService:
         
         This method:
         1. Verifies the session exists and is active
-        2. Checks and marks exercises for weight progression (Requirements 5.1, 5.2, 5.5)
-        3. Sets status to "completed"
-        4. Records the completion timestamp
-        5. Calculates session duration
+        2. Sets status to "completed"
+        3. Records the completion timestamp
+        4. Calculates session duration
         
         Args:
             session_id: UUID of the session to complete
@@ -264,9 +263,6 @@ class SessionService:
                 f"Cannot complete session with status '{session.get('status')}'. "
                 "Only active sessions can be completed."
             )
-        
-        # Check and mark exercises for progression before completing (Requirements 5.1, 5.2, 5.5)
-        self.progression_service.check_and_mark_progression(session_id)
         
         # Complete the session (Requirements 9.3, 4.5)
         completed_at = datetime.now(timezone.utc)

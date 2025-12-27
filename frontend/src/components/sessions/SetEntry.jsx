@@ -7,7 +7,7 @@ const SetEntry = ({
   previousSet, 
   onSave, 
   onDelete, 
-  isNew = false 
+  isNew = false
 }) => {
   const [weight, setWeight] = useState('')
   const [reps, setReps] = useState('')
@@ -34,11 +34,13 @@ const SetEntry = ({
 
     try {
       setIsSaving(true)
+      
       await onSave({
         weight: parseFloat(weight),
         reps: parseInt(reps, 10),
         set_number: setNumber
       })
+      
       setIsEditing(false)
     } catch (err) {
       console.error('Failed to save set:', err)

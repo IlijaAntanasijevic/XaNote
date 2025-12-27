@@ -277,3 +277,191 @@ class AuthService:
             if isinstance(e, AuthenticationError):
                 raise
             raise AuthenticationError(f"Session refresh failed: {str(e)}")
+    
+    async def request_password_reset(self, email: str, base_url: str = "http://localhost:5173") -> Dict:
+        """
+        Generate and send password reset token.
+        
+        Args:
+            email: User's email address
+            base_url: Base URL for reset link
+            
+        Returns:
+            Dict with success message
+            
+        Raises:
+            AuthenticationError: If reset request fails
+        """
+        try:
+            # Check if user exists (using admin client to bypass RLS)
+            user_result = self.admin_client.auth.admin.list_users()
+            
+            # Handle different response formats from Supabase
+            if hasattr(user_result, 'users'):
+                users_list = user_result.users
+            else:
+                users_list = user_result
+            
+            user_exists = any(user.email == email for user in users_list)
+            
+            if not user_exists:
+                # Don't reveal if email exists or not for security
+                return {
+                    "message": "If an account with that email exists, a password reset link has been sent."
+                }
+            
+            # Get user ID
+            user = next(user for user in users_list if user.email == email)
+            
+            # Generate reset token
+            reset_token = EmailService.generate_reset_token()
+            expires_at = datetime.utcnow() + timedelta(hours=1)  # 1 hour expiry for security
+            
+            # Store reset token in database using admin client
+            # Note: Using a temporary approach until migration is applied
+            try:
+                # Try with token_type column (after migration)
+                self.admin_client.table("email_confirmations").insert({
+                    "user_id": user.id,
+                    "email": email,
+                    "token": reset_token,
+                    "token_type": "password_reset",
+                    "expires_at": expires_at.isoformat(),
+                    "confirmed": False
+                }).execute()
+            except Exception as e:
+                error_str = str(e)
+                # Check for various token_type related errors
+                if ("token_type" in error_str or 
+                    "PGRST204" in error_str or 
+                    "Could not find the 'token_type' column" in error_str):
+                    # Fallback: Insert without token_type column (before migration)
+                    self.admin_client.table("email_confirmations").insert({
+                        "user_id": user.id,
+                        "email": email,
+                        "token": reset_token,
+                        "expires_at": expires_at.isoformat(),
+                        "confirmed": False
+                    }).execute()
+                else:
+                    raise
+            
+            # Send reset email
+            email_sent = self.email_service.send_password_reset_email(
+                to_email=email,
+                reset_token=reset_token,
+                base_url=base_url
+            )
+            
+            if not email_sent:
+                raise AuthenticationError("Failed to send password reset email")
+            
+            return {
+                "message": "If an account with that email exists, a password reset link has been sent."
+            }
+        except Exception as e:
+            if isinstance(e, AuthenticationError):
+                raise
+            raise AuthenticationError(f"Password reset request failed: {str(e)}")
+    
+    async def validate_reset_token(self, token: str) -> Dict:
+        """
+        Validate a password reset token.
+        
+        Args:
+            token: Password reset token
+            
+        Returns:
+            Dict with validation status and user info
+            
+        Raises:
+            AuthenticationError: If token is invalid or expired
+        """
+        try:
+            # Find reset token record using admin client
+            # Try with token_type column first (after migration)
+            try:
+                result = self.admin_client.table("email_confirmations").select("*").eq("token", token).eq("token_type", "password_reset").eq("confirmed", False).execute()
+            except Exception as e:
+                error_str = str(e)
+                if ("token_type" in error_str or 
+                    "PGRST204" in error_str or 
+                    "Could not find the 'token_type' column" in error_str):
+                    # Fallback: Search without token_type column (before migration)
+                    # This is less secure but allows functionality to work
+                    result = self.admin_client.table("email_confirmations").select("*").eq("token", token).eq("confirmed", False).execute()
+                else:
+                    raise
+            
+            if not result.data or len(result.data) == 0:
+                raise AuthenticationError("Invalid or expired reset token")
+            
+            reset_record = result.data[0]
+            
+            # Check if token expired
+            expires_at = datetime.fromisoformat(reset_record["expires_at"].replace("Z", "+00:00"))
+            if datetime.utcnow().replace(tzinfo=expires_at.tzinfo) > expires_at:
+                raise AuthenticationError("Reset token has expired")
+            
+            return {
+                "valid": True,
+                "user_id": reset_record["user_id"],
+                "email": reset_record["email"]
+            }
+        except Exception as e:
+            if isinstance(e, AuthenticationError):
+                raise
+            raise AuthenticationError(f"Token validation failed: {str(e)}")
+    
+    async def reset_password(self, token: str, new_password: str) -> Dict:
+        """
+        Reset user password using a valid token.
+        
+        Args:
+            token: Password reset token
+            new_password: New password
+            
+        Returns:
+            Dict with success message
+            
+        Raises:
+            AuthenticationError: If reset fails
+        """
+        try:
+            # Validate token first
+            token_data = await self.validate_reset_token(token)
+            user_id = token_data["user_id"]
+            
+            # Update password using admin client
+            self.admin_client.auth.admin.update_user_by_id(
+                user_id,
+                {"password": new_password}
+            )
+            
+            # Mark token as used (confirmed = True)
+            try:
+                # Try with token_type column (after migration)
+                self.admin_client.table("email_confirmations").update({
+                    "confirmed": True,
+                    "confirmed_at": datetime.utcnow().isoformat()
+                }).eq("token", token).eq("token_type", "password_reset").execute()
+            except Exception as e:
+                error_str = str(e)
+                if ("token_type" in error_str or 
+                    "PGRST204" in error_str or 
+                    "Could not find the 'token_type' column" in error_str):
+                    # Fallback: Update without token_type column (before migration)
+                    self.admin_client.table("email_confirmations").update({
+                        "confirmed": True,
+                        "confirmed_at": datetime.utcnow().isoformat()
+                    }).eq("token", token).execute()
+                else:
+                    raise
+            
+            return {
+                "message": "Password has been successfully reset. You can now log in with your new password."
+            }
+        except Exception as e:
+            if isinstance(e, AuthenticationError):
+                raise
+            raise AuthenticationError(f"Password reset failed: {str(e)}")

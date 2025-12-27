@@ -21,7 +21,7 @@ const RegisterPage = () => {
 
     // Validate email format
     if (!isValidEmail(email)) {
-      setError('Please enter a valid email address')
+      setError('That email format needs work! Fix your technique and try again!')
       return
     }
 
@@ -34,7 +34,7 @@ const RegisterPage = () => {
 
     // Check password confirmation
     if (password !== confirmPassword) {
-      setError('Passwords do not match')
+      setError('Password mismatch! Make sure both reps are identical!')
       return
     }
 
@@ -42,7 +42,7 @@ const RegisterPage = () => {
 
     try {
       if (!signUp) {
-        throw new Error('Authentication service not available. Please refresh the page.')
+        throw new Error('Gym systems offline! Please refresh and try again.')
       }
       
       await signUp(email, password)
@@ -52,9 +52,9 @@ const RegisterPage = () => {
       // Handle specific error messages
       const errorMessage = err.message || 'Failed to register'
       if (errorMessage.includes('already registered')) {
-        setError('This email is already registered')
+        setError('That email is already in our system! Ready to log in instead?')
       } else if (errorMessage.includes('invalid email')) {
-        setError('Please enter a valid email address')
+        setError('That email format needs work! Fix your technique and try again!')
       } else {
         setError(errorMessage)
       }

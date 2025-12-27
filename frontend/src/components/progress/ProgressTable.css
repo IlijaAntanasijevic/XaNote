@@ -156,6 +156,31 @@
   }
 }
 
+/* Progression Indicators */
+.flagged-session {
+  background-color: rgba(42, 156, 71, 0.05);
+  border-left: 3px solid #2a9c47;
+}
+
+.progression-flag {
+  margin-left: 8px;
+  font-size: 12px;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.weight-suggestion-hint {
+  font-size: 11px;
+  color: #2a9c47;
+  font-weight: 500;
+  margin-top: 4px;
+  font-family: var(--font-family);
+}
+
 /* Extra small devices */
 @media (max-width: 480px) {
   .progress-table {
@@ -166,5 +191,15 @@
   .progress-table td {
     padding: 8px 6px;
     min-width: 70px;
+  }
+
+  .progression-flag {
+    display: block;
+    margin-left: 0;
+    margin-top: 2px;
+  }
+
+  .weight-suggestion-hint {
+    font-size: 10px;
   }
 }

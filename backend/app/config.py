@@ -14,6 +14,12 @@ class Settings(BaseSettings):
     supabase_key: str
     supabase_service_key: str
     
+    # OAuth Configuration (optional for now)
+    supabase_auth_external_google_client_id: str = ""
+    supabase_auth_external_google_secret: str = ""
+    supabase_auth_external_apple_client_id: str = ""
+    supabase_auth_external_apple_secret: str = ""
+    
     # CORS
     cors_origins: str = "http://localhost:3000"
     

@@ -1,0 +1,344 @@
+USER-FACING MESSAGES IN GYM TRACKER APPLICATION
+=====================================================
+
+This document contains all messages that users can see in the application, including success messages, error messages, validation messages, UI text, button labels, and notifications.
+
+## AUTHENTICATION MESSAGES
+
+### Login Page
+- "Login"
+- "Continue with Google"
+- "Signing in with Google..."
+- "or"
+- "Email"
+- "Password"
+- "Logging in..."
+- "Login"
+- "Forgot your password?"
+- "Don't have an account? Register"
+- "Please enter a valid email address"
+- "Password is required"
+- "Invalid email or password"
+- "Please confirm your email address"
+- "Failed to login"
+- "Failed to login with google"
+
+### Register Page
+- "Register"
+- "Email"
+- "Password"
+- "Confirm Password"
+- "Registering..."
+- "Register"
+- "Already have an account? Login"
+- "Check Your Email!"
+- "We've sent a confirmation link to [email]"
+- "Please click the link in the email to confirm your account before logging in."
+- "Didn't receive the email? Check your spam folder."
+- "Go to Login"
+- "Please enter a valid email address"
+- "Password is required"
+- "Password must be at least 6 characters"
+- "Passwords do not match"
+- "This email is already registered"
+- "Authentication service not available. Please refresh the page."
+- "Failed to register"
+- "Registration failed"
+
+### Forgot Password
+- "Reset Password"
+- "Enter your email address and we'll send you a link to reset your password."
+- "Email Address"
+- "Enter your email address"
+- "Sending..."
+- "Send Reset Link"
+- "Back to Login"
+- "Check Your Email"
+- "Password reset link sent to your email"
+- "If you don't see the email, check your spam folder."
+- "Please enter a valid email address"
+- "Failed to send reset email"
+
+### Reset Password
+- "Validating Reset Link..."
+- "Invalid Reset Link"
+- "Request New Reset Link"
+- "Back to Login"
+- "Set New Password"
+- "Enter your new password below."
+- "New Password"
+- "Enter new password"
+- "Password must be at least 8 characters and contain uppercase, lowercase, and numbers"
+- "Confirm New Password"
+- "Confirm new password"
+- "Resetting..."
+- "Reset Password"
+- "Password Reset Successful"
+- "Your password has been successfully reset."
+- "You will be redirected to the login page in a few seconds..."
+- "Go to Login Now"
+- "Password must be at least 8 characters long"
+- "Password must contain at least one lowercase letter"
+- "Password must contain at least one uppercase letter"
+- "Password must contain at least one number"
+- "Passwords do not match"
+- "Invalid reset link"
+- "Invalid or expired reset link"
+- "Failed to reset password"
+
+## TOAST/SUCCESS MESSAGES
+
+### Authentication
+- "Account created successfully! Please log in."
+- "Welcome back!"
+- "Logged out successfully!"
+- "Session expired. Please log in again."
+
+### Exercises
+- "Exercise created successfully!"
+- "Exercise updated successfully!"
+- "Exercise deleted successfully!"
+
+### Templates
+- "Template created successfully!"
+- "Template updated successfully!"
+- "Template deleted successfully!"
+
+### Sessions/Workouts
+- "Workout session started!"
+- "Workout completed! Great job!"
+- "Set saved!"
+- "Set deleted!"
+
+## VALIDATION MESSAGES
+
+### General Validation
+- "Password is required"
+- "Password must be at least 6 characters"
+- "Exercise name is required"
+- "Exercise name is too long"
+- "Weight is required"
+- "Weight must be a positive number"
+- "Weight value is too large"
+- "Reps is required"
+- "Reps must be a positive integer"
+- "Reps value is too large"
+
+### Form Validation
+- "Template name is required"
+- "Template name must be at least 2 characters"
+- "Template name must be less than 100 characters"
+- "Please select at least one exercise"
+- "Exercise name is required"
+- "Exercise name must be at least 2 characters"
+- "Exercise name must be less than 100 characters"
+
+## ERROR MESSAGES
+
+### Network/API Errors
+- "Network error. Please check your connection."
+- "Network error. Please check your internet connection."
+- "Request timed out. Please check your connection and try again."
+- "Request timed out after [X]ms. Please check your connection and try again."
+- "You are not authorized. Please login again."
+- "Server error. Please try again later."
+- "Please check your input and try again."
+- "Invalid request. Please check your input."
+- "Session expired. Please log in again."
+- "You do not have permission to perform this action."
+- "The requested resource was not found."
+- "This action conflicts with existing data."
+- "Server error. Please try again later."
+- "Service temporarily unavailable. Please try again later."
+- "An unexpected error occurred. Please try again."
+- "Validation error. Please check your input."
+- "An error occurred. Please try again."
+
+### Specific Error Messages
+- "Failed to create exercise"
+- "Failed to save exercise"
+- "Failed to save template"
+- "Failed to delete template"
+- "Failed to load template exercises"
+- "Failed to complete session. Please try again."
+- "Failed to cancel session. Please try again."
+- "Failed to save set"
+- "Failed to load templates"
+- "Failed to load exercises"
+- "Failed to load session details"
+- "Failed to load progression data"
+- "Failed to load previous workout data"
+- "Failed to resume session"
+- "Failed to discard session"
+
+## UI TEXT AND LABELS
+
+### Page Headers
+- "Workout Templates"
+- "Exercise Library"
+- "Progress Tracking"
+- "Start Workout"
+
+### Navigation and Buttons
+- "Create Template"
+- "+ Create Template"
+- "Create Exercise"
+- "+ Create Exercise"
+- "Edit"
+- "Delete"
+- "Save"
+- "Saving..."
+- "Cancel"
+- "Update Template"
+- "Create Template"
+- "Update Exercise"
+- "Create Exercise"
+- "Complete Workout"
+- "Completing..."
+- "Cancel"
+- "Cancelling..."
+- "Resume Workout"
+- "Loading..."
+- "Yes, Complete"
+- "Yes, Cancel Workout"
+- "No, Keep Working Out"
+- "Yes, Cancel Session"
+- "No, Keep Session"
+
+### Form Labels and Placeholders
+- "Template Name"
+- "e.g., Push Day, Pull Day, Leg Day"
+- "Exercises"
+- "Exercise Name"
+- "e.g., Bench Press, Squat, Deadlift"
+- "Search exercises..."
+- "Weight (kg)"
+- "Reps"
+- "Enter your email address"
+- "Enter new password"
+- "Confirm new password"
+
+### Loading States
+- "Loading templates..."
+- "Loading exercises..."
+- "Loading session..."
+- "Loading session details..."
+- "Loading progression data..."
+- "Loading template data..."
+- "Loading session history..."
+
+### Empty States
+- "No workout templates yet. Create your first template to get started!"
+- "All exercises have been added"
+- "Drag exercises here to add them"
+- "No exercises in this workout."
+- "No Workout History Yet"
+- "Complete your first workout to start tracking your progress!"
+- "No Exercises Yet"
+- "Create some exercises first to track your progress!"
+- "No progression data available"
+- "No sets recorded"
+- "No exercises recorded for this session"
+- "No workout templates found."
+- "Create a template first to start a workout session."
+
+### Exercise and Workout Interface
+- "Available Exercises"
+- "Selected Exercises ([count])"
+- "Set [number]"
+- "Weight"
+- "Reps"
+- "Sets"
+- "Volume"
+- "Duration: [time]"
+- "Started: [time] ago"
+- "kg"
+- "reps"
+- "×" (multiplication symbol)
+- "-2.5" / "+2.5" (weight adjustment buttons)
+- "-1" / "+1" (reps adjustment buttons)
+
+### Modal Dialogs
+- "Delete Template"
+- "Are you sure you want to delete [template name]?"
+- "Complete Workout?"
+- "Are you sure you want to complete this workout session?"
+- "Cancel Workout?"
+- "Are you sure you want to cancel this workout session? All saved sets will be preserved."
+- "Cancel Workout Session?"
+- "Are you sure you want to cancel this workout session?"
+- "All saved sets will be preserved, but the session will be marked as cancelled."
+- "Active Workout Found"
+- "You have an active workout session. Would you like to resume it or start fresh?"
+- "Delete this set?"
+
+### Progression Indicators
+- "Ready to Increase"
+- "Weight increase suggested for this exercise"
+- "Dismiss"
+
+### Accessibility Labels
+- "Toggle menu"
+- "Close"
+- "Clear search"
+- "Move up"
+- "Move down"
+- "Add [exercise name]"
+- "Remove [exercise name]"
+- "Edit [template name]"
+- "Delete [template name]"
+- "Decrease weight by 2.5kg"
+- "Increase weight by 2.5kg"
+- "Decrease reps by 1"
+- "Increase reps by 1"
+- "Dismiss progression indicator"
+- "Search exercises"
+
+### Miscellaneous UI Text
+- "Select a template to begin your workout"
+- "Workout Session" (default session name)
+- "minute" / "minutes"
+- "hour" / "hours"
+- "ago"
+
+## CONSOLE/DEBUG MESSAGES (Not visible to users but logged)
+- "❌ Request failed"
+- "❌ Network error"
+- "❌ Error"
+- "Error details"
+- "Could not parse error response as JSON"
+- "Error clearing localStorage"
+- "Error reading localStorage key"
+- "Error setting localStorage key"
+- "Failed to load templates"
+- "Failed to load exercises"
+- "Failed to refresh session"
+- "Failed to complete session"
+- "Failed to cancel session"
+- "Failed to save set"
+- "Failed to load previous workout data"
+- "Failed to resume session"
+- "Failed to discard session"
+
+## CONSTANTS AND PREDEFINED MESSAGES
+- "Network error. Please check your connection."
+- "You are not authorized. Please login again."
+- "Server error. Please try again later."
+- "Please check your input and try again."
+- "Exercise created successfully"
+- "Exercise updated successfully"
+- "Exercise deleted successfully"
+- "Template created successfully"
+- "Template updated successfully"
+- "Template deleted successfully"
+- "Workout session started"
+- "Workout session completed"
+- "Set saved successfully"
+
+## NOTES
+- Many messages are dynamically generated with user data (email addresses, template names, etc.)
+- Time-based messages show relative time ("5 minutes ago", "2 hours 30 minutes")
+- Weight and rep values are displayed with appropriate units
+- Error messages often include specific details from the server response
+- Loading states provide context about what is being loaded
+- Confirmation dialogs clearly explain the consequences of actions

@@ -16,7 +16,7 @@ const authService = {
       email,
       password,
     })
-    toast.success('Account created successfully! Please log in.')
+    toast.success('Welcome to the gym! Your membership is ready — time to log in!')
     return response.data
   },
 
@@ -31,7 +31,7 @@ const authService = {
       email,
       password,
     })
-    toast.success('Welcome back!')
+    toast.success('Look who\'s back for another session! Let\'s crush it!')
     return response.data
   },
 
@@ -41,7 +41,7 @@ const authService = {
    */
   logout: async () => {
     const response = await apiClient.post('/api/auth/logout')
-    toast.success('Logged out successfully!')
+    toast.success('Great workout! You\'ve earned your rest. See you next session!')
     return response.data
   },
 }

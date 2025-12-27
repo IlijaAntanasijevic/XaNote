@@ -73,9 +73,14 @@ const ProgressTable = ({ progressionData }) => {
             const maxWeight = Math.max(...session.sets.map(s => parseFloat(s.weight)))
 
             return (
-              <tr key={session.session_id || index}>
+              <tr key={session.session_id || index} className={session.needs_progression ? 'flagged-session' : ''}>
                 <td className="date-cell">
                   {formatDate(session.session_date)}
+                  {session.needs_progression && (
+                    <span className="progression-flag" title={session.progression_reason || 'Flagged for weight increase'}>
+                      ⬆️
+                    </span>
+                  )}
                 </td>
                 <td className="sets-cell">
                   {session.sets.map((set, setIndex) => {
@@ -90,6 +95,11 @@ const ProgressTable = ({ progressionData }) => {
                       </span>
                     )
                   })}
+                  {session.suggested_weight && (
+                    <div className="weight-suggestion-hint">
+                      💡 Next: {session.suggested_weight}kg
+                    </div>
+                  )}
                 </td>
                 <td>
                   {totalVolume.toLocaleString()} kg

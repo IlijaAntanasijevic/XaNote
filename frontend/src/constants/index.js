@@ -31,23 +31,23 @@ export const STORAGE_KEYS = {
 
 // Error messages
 export const ERROR_MESSAGES = {
-  NETWORK_ERROR: 'Network error. Please check your connection.',
-  UNAUTHORIZED: 'You are not authorized. Please login again.',
-  SERVER_ERROR: 'Server error. Please try again later.',
-  VALIDATION_ERROR: 'Please check your input and try again.',
+  NETWORK_ERROR: 'Connection dropped the barbell! Check your network and try again!',
+  UNAUTHORIZED: 'Hold up! You need to check in at the front desk before hitting the weights!',
+  SERVER_ERROR: 'Our server is taking a protein break. Give it a moment to recover!',
+  VALIDATION_ERROR: 'That form needs work! Check your technique and try again.',
 }
 
 // Success messages
 export const SUCCESS_MESSAGES = {
-  EXERCISE_CREATED: 'Exercise created successfully',
-  EXERCISE_UPDATED: 'Exercise updated successfully',
-  EXERCISE_DELETED: 'Exercise deleted successfully',
-  TEMPLATE_CREATED: 'Template created successfully',
-  TEMPLATE_UPDATED: 'Template updated successfully',
-  TEMPLATE_DELETED: 'Template deleted successfully',
-  SESSION_STARTED: 'Workout session started',
-  SESSION_COMPLETED: 'Workout session completed',
-  SET_SAVED: 'Set saved successfully',
+  EXERCISE_CREATED: 'New exercise added to your routine! Time to master it!',
+  EXERCISE_UPDATED: 'Exercise form perfected! Your technique is getting stronger!',
+  EXERCISE_DELETED: 'Exercise removed from your routine. Making room for new gains!',
+  TEMPLATE_CREATED: 'New workout template locked and loaded! Ready to dominate!',
+  TEMPLATE_UPDATED: 'Template upgraded! Your routine just got more intense!',
+  TEMPLATE_DELETED: 'Template cleared from your program. Time for a fresh approach!',
+  SESSION_STARTED: 'Session activated! Time to show those weights who\'s boss!',
+  SESSION_COMPLETED: 'Beast mode: COMPLETE! You absolutely crushed that workout!',
+  SET_SAVED: 'Rep logged! That set is officially in the books!',
 }
 
 // Weight units

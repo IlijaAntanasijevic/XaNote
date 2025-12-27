@@ -109,6 +109,24 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('access_token')
   }
 
+  const signInWithGoogle = async () => {
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/`
+        }
+      })
+      
+      if (error) throw error
+      
+      // OAuth flow will redirect, so we don't need to handle the response here
+      return data
+    } catch (error) {
+      throw new Error(error.message || 'Failed to sign in with Google')
+    }
+  }
+
   const value = {
     user,
     session,
@@ -116,6 +134,7 @@ export const AuthProvider = ({ children }) => {
     signUp,
     signIn,
     signOut,
+    signInWithGoogle,
   }
 
   // Debug log to verify functions are defined
@@ -123,7 +142,8 @@ export const AuthProvider = ({ children }) => {
     console.log('AuthContext value:', { 
       hasSignUp: typeof signUp === 'function',
       hasSignIn: typeof signIn === 'function',
-      hasSignOut: typeof signOut === 'function'
+      hasSignOut: typeof signOut === 'function',
+      hasSignInWithGoogle: typeof signInWithGoogle === 'function'
     })
   }
 

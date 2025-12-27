@@ -77,7 +77,7 @@ const SessionActive = ({ session: initialSession, onSessionEnded }) => {
       }
     } catch (err) {
       console.error('Failed to complete session:', err)
-      alert('Failed to complete session. Please try again.')
+      alert('Session completion stalled! The finish line is right there — try again!')
     } finally {
       setCompleting(false)
     }
@@ -94,7 +94,7 @@ const SessionActive = ({ session: initialSession, onSessionEnded }) => {
       }
     } catch (err) {
       console.error('Failed to cancel session:', err)
-      alert('Failed to cancel session. Please try again.')
+      alert('Session cancel failed! Even quitting needs proper form — retry!')
     } finally {
       setCancelling(false)
     }

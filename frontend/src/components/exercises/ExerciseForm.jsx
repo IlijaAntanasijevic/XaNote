@@ -21,17 +21,17 @@ const ExerciseForm = ({ exercise, onSuccess, onCancel }) => {
 
   const validateForm = () => {
     if (!name.trim()) {
-      setValidationError('Exercise name is required')
+      setValidationError('Every exercise needs a name! What are we calling this movement?')
       return false
     }
     
     if (name.trim().length < 2) {
-      setValidationError('Exercise name must be at least 2 characters')
+      setValidationError('Exercise name too short! Give it at least 2 characters!')
       return false
     }
     
     if (name.trim().length > 100) {
-      setValidationError('Exercise name must be less than 100 characters')
+      setValidationError('Exercise name too long! Keep it under 100 characters!')
       return false
     }
     
@@ -61,7 +61,7 @@ const ExerciseForm = ({ exercise, onSuccess, onCancel }) => {
       setName('')
       onSuccess()
     } catch (err) {
-      setError(err.response?.data?.error?.message || 'Failed to save exercise')
+      setError('Exercise save failed! The weights slipped — try lifting it again!')
     } finally {
       setLoading(false)
     }
