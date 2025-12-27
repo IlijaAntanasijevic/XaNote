@@ -20,7 +20,7 @@ const HomePage = () => {
             <p>Your minimalist workout logging companion</p>
             
             <div className="home-actions">
-              <Link to="/session" className="primary-btn">
+              <Link to="/session" className="btn btn-primary">
                 Start Workout
               </Link>
               <div className="quick-links">
