@@ -6,6 +6,10 @@
   margin-bottom: 20px;
   box-shadow: var(--shadow-md);
   transition: all var(--transition-base);
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
 }
 
 .exercise-card:hover {
@@ -98,6 +102,7 @@
 @media (max-width: 768px) {
   .exercise-card {
     padding: 16px;
+    margin-bottom: 16px;
   }
 
   .exercise-header h3 {
@@ -110,5 +115,66 @@
 
   .previous-set {
     text-align: center;
+  }
+}
+
+/* Small mobile devices */
+@media (max-width: 480px) {
+  .exercise-card {
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+
+  .exercise-header {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .exercise-header h3 {
+    font-size: 16px;
+    line-height: 1.2;
+  }
+
+  .previous-data {
+    padding: 10px;
+    margin-bottom: 12px;
+  }
+
+  .previous-label {
+    font-size: 11px;
+    margin-bottom: 6px;
+  }
+
+  .previous-set {
+    padding: 3px 8px;
+    font-size: 12px;
+  }
+
+  .btn-add-set {
+    padding: 10px;
+    font-size: 15px;
+    min-height: 40px;
+  }
+}
+
+/* Very small devices */
+@media (max-width: 360px) {
+  .exercise-card {
+    padding: 10px;
+    border-radius: var(--radius-md);
+  }
+
+  .exercise-header h3 {
+    font-size: 15px;
+  }
+
+  .previous-data {
+    padding: 8px;
+  }
+
+  .btn-add-set {
+    padding: 8px;
+    font-size: 14px;
+    min-height: 38px;
   }
 }

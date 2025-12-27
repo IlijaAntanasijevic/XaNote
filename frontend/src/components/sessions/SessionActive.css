@@ -126,10 +126,37 @@
 
   .session-actions {
     flex-direction: column;
+    gap: 12px;
   }
 
   .session-actions button {
     width: 100%;
+    flex: none;
+  }
+}
+
+/* Small mobile devices */
+@media (max-width: 480px) {
+  .session-active {
+    padding: 12px;
+  }
+
+  .session-header {
+    padding: 12px;
+  }
+
+  .session-info h2 {
+    font-size: 18px;
+  }
+
+  .session-actions {
+    gap: 10px;
+  }
+
+  .session-actions button {
+    padding: 14px 20px;
+    font-size: 16px;
+    min-height: 48px;
   }
 }
 
