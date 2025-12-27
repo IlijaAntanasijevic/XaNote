@@ -37,7 +37,7 @@ const templateService = {
       exercise_ids: exercise_ids || null
     }
     const response = await apiClient.post('/api/templates', payload)
-    toast.success('Template created successfully!')
+    toast.success('New workout template locked and loaded! Ready to dominate!')
     return response.data
   },
 
@@ -55,7 +55,7 @@ const templateService = {
       exercise_ids: exercise_ids || null
     }
     const response = await apiClient.put(`/api/templates/${id}`, payload)
-    toast.success('Template updated successfully!')
+    toast.success('Template upgraded! Your routine just got more intense!')
     return response.data
   },
 
@@ -66,7 +66,7 @@ const templateService = {
    */
   delete: async (id) => {
     const response = await apiClient.delete(`/api/templates/${id}`)
-    toast.success('Template deleted successfully!')
+    toast.success('Template cleared from your program. Time for a fresh approach!')
     return response.data
   },
 }

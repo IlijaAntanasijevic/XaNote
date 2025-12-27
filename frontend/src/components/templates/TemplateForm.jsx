@@ -27,7 +27,7 @@ const TemplateForm = ({ template, onSuccess, onCancel }) => {
               setSelectedExercises(exercises)
             }
           } catch (err) {
-            setError('Failed to load template exercises')
+            setError('Template data loading failed! Give it another rep!')
           }
         } else if (template.exercises) {
           // Extract exercise data from template_exercises records
@@ -49,22 +49,22 @@ const TemplateForm = ({ template, onSuccess, onCancel }) => {
 
   const validateForm = () => {
     if (!name.trim()) {
-      setValidationError('Template name is required')
+      setValidationError('Your workout template needs a name! What\'s this routine called?')
       return false
     }
     
     if (name.trim().length < 2) {
-      setValidationError('Template name must be at least 2 characters')
+      setValidationError('Template name too short! Give it at least 2 characters!')
       return false
     }
     
     if (name.trim().length > 100) {
-      setValidationError('Template name must be less than 100 characters')
+      setValidationError('Template name too long! Keep it under 100 characters!')
       return false
     }
 
     if (selectedExercises.length === 0) {
-      setValidationError('Please select at least one exercise')
+      setValidationError('Empty workout? Add at least one exercise to get started!')
       return false
     }
     
@@ -99,7 +99,7 @@ const TemplateForm = ({ template, onSuccess, onCancel }) => {
       setSelectedExercises([])
       onSuccess()
     } catch (err) {
-      setError(err.response?.data?.error?.message || 'Failed to save template')
+      setError('Template save failed! The weights slipped — try lifting it again!')
     } finally {
       setLoading(false)
     }

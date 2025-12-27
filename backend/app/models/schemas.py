@@ -169,6 +169,19 @@ class SessionExerciseBase(BaseModel):
     exercise_id: UUID
     order_index: int = Field(..., ge=0, description="Exercise order in session (0-indexed)")
     needs_progression: bool = False
+    suggested_weight: Optional[Decimal] = Field(None, ge=0, decimal_places=2, description="Suggested weight for next session")
+    progression_reason: Optional[str] = Field(None, max_length=500, description="Reason for progression suggestion")
+
+    @field_validator('suggested_weight')
+    @classmethod
+    def validate_suggested_weight(cls, v: Optional[Decimal]) -> Optional[Decimal]:
+        """Validate suggested weight if provided."""
+        if v is not None:
+            if v < 0:
+                raise ValueError("Suggested weight must be non-negative")
+            if v.as_tuple().exponent < -2:
+                raise ValueError("Suggested weight can have at most 2 decimal places")
+        return v
 
 
 class SessionExerciseCreate(SessionExerciseBase):
@@ -179,6 +192,19 @@ class SessionExerciseCreate(SessionExerciseBase):
 class SessionExerciseUpdate(BaseModel):
     """Session exercise update model."""
     needs_progression: Optional[bool] = None
+    suggested_weight: Optional[Decimal] = Field(None, ge=0, decimal_places=2)
+    progression_reason: Optional[str] = Field(None, max_length=500)
+
+    @field_validator('suggested_weight')
+    @classmethod
+    def validate_suggested_weight(cls, v: Optional[Decimal]) -> Optional[Decimal]:
+        """Validate suggested weight if provided."""
+        if v is not None:
+            if v < 0:
+                raise ValueError("Suggested weight must be non-negative")
+            if v.as_tuple().exponent < -2:
+                raise ValueError("Suggested weight can have at most 2 decimal places")
+        return v
 
 
 class SessionExercise(SessionExerciseBase):

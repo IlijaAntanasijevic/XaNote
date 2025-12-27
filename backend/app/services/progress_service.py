@@ -217,9 +217,10 @@ class ProgressService:
         session_ids = [s["id"] for s in all_sessions]
         
         # Get all session_exercises for this exercise across all sessions in one query
+        # Include progression flag data
         session_exercises_query = (
             self.client.table("session_exercises")
-            .select("id, session_id")
+            .select("id, session_id, needs_progression, suggested_weight, progression_reason")
             .eq("exercise_id", str(exercise_id))
             .in_("session_id", session_ids)
         )
@@ -231,9 +232,14 @@ class ProgressService:
                 "progression": progression
             }
         
-        # Create a mapping of session_id to session_exercise_id
+        # Create a mapping of session_id to session_exercise data
         session_to_exercise = {
-            item["session_id"]: item["id"]
+            item["session_id"]: {
+                "id": item["id"],
+                "needs_progression": item.get("needs_progression", False),
+                "suggested_weight": item.get("suggested_weight"),
+                "progression_reason": item.get("progression_reason")
+            }
             for item in session_exercises_response.data
         }
         
@@ -264,7 +270,8 @@ class ProgressService:
         for session in all_sessions:
             session_id = session["id"]
             if session_id in session_to_exercise:
-                session_exercise_id = session_to_exercise[session_id]
+                session_exercise_data = session_to_exercise[session_id]
+                session_exercise_id = session_exercise_data["id"]
                 sets = sets_by_session_exercise.get(session_exercise_id, [])
                 
                 if sets:
@@ -272,7 +279,10 @@ class ProgressService:
                         "session_id": str(session_id),
                         "session_date": session["started_at"],
                         "completed_at": session.get("completed_at"),
-                        "sets": sets
+                        "sets": sets,
+                        "needs_progression": session_exercise_data["needs_progression"],
+                        "suggested_weight": session_exercise_data["suggested_weight"],
+                        "progression_reason": session_exercise_data["progression_reason"]
                     }
                     progression.append(progression_entry)
         
@@ -331,7 +341,7 @@ class ProgressService:
         # Get all exercises and their sets from this session
         query = (
             self.client.table("session_exercises")
-            .select("id, exercise_id")
+            .select("id, exercise_id, needs_progression, suggested_weight, progression_reason")
             .eq("session_id", str(session_id))
             .order("order_index")
         )
@@ -365,16 +375,25 @@ class ProgressService:
                     "reps": int(set_data["reps"])
                 })
         
-        # Build result mapping exercise_id to sets
+        # Build result mapping exercise_id to sets and progression data
         result = {}
         for session_exercise in response.data:
             exercise_id = session_exercise["exercise_id"]
             session_exercise_id = session_exercise["id"]
             
-            if session_exercise_id in sets_by_session_exercise:
-                result[exercise_id] = {
-                    "sets": sets_by_session_exercise[session_exercise_id]
+            exercise_data = {
+                "sets": sets_by_session_exercise.get(session_exercise_id, [])
+            }
+            
+            # Include progression data if exercise was flagged
+            if session_exercise.get("needs_progression"):
+                exercise_data["progression"] = {
+                    "needs_progression": True,
+                    "suggested_weight": session_exercise.get("suggested_weight"),
+                    "progression_reason": session_exercise.get("progression_reason")
                 }
+            
+            result[exercise_id] = exercise_data
         
         return result
     

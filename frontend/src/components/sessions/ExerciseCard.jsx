@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react'
 import SetEntry from './SetEntry'
-import ProgressionIndicator from './ProgressionIndicator'
 import sessionService from '../../services/sessionService'
+import { toast } from '../../utils/toast'
 import './ExerciseCard.css'
 
 const ExerciseCard = ({ 
   sessionExercise, 
   sessionId, 
   previousData,
-  onSetsUpdated 
+  onSetsUpdated
 }) => {
   const [sets, setSets] = useState([])
   const [isAddingSet, setIsAddingSet] = useState(false)
@@ -93,11 +93,11 @@ const ExerciseCard = ({
         <h3>{sessionExercise.exercises?.name || sessionExercise.exercise?.name || 'Exercise'}</h3>
       </div>
 
-      <ProgressionIndicator show={sessionExercise.needs_progression} />
-
       {previousData && previousData.sets && previousData.sets.length > 0 && (
         <div className="previous-data">
-          <div className="previous-label">Previous session:</div>
+          <div className="previous-label">
+            Previous session:
+          </div>
           <div className="previous-sets">
             {previousData.sets.map((set, idx) => (
               <span key={idx} className="previous-set">

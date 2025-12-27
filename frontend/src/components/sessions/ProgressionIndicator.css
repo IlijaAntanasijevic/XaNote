@@ -9,17 +9,37 @@
   border: 2px solid var(--primary-orange);
   animation: pulse 2s ease-in-out infinite;
   box-shadow: 0 0 20px rgba(250, 163, 41, 0.2);
-}
-
-.progression-icon {
-  font-size: 24px;
-  line-height: 1;
+  position: relative;
 }
 
 .progression-text {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  flex: 1;
+}
+
+.progression-dismiss {
+  background: none;
+  border: none;
+  color: var(--primary-orange);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  opacity: 0.7;
+}
+
+.progression-dismiss:hover {
+  background: rgba(250, 163, 41, 0.2);
+  opacity: 1;
+  transform: scale(1.1);
 }
 
 .progression-text strong {

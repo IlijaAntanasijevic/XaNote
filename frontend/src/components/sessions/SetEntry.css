@@ -292,6 +292,101 @@
   }
 }
 
+/* Progression Controls */
+.set-entry.flagged-for-progression {
+  border-color: #2a9c47;
+  background-color: rgba(42, 156, 71, 0.05);
+}
+
+.progression-indicator {
+  font-size: 16px;
+  margin-left: 8px;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.btn-progression {
+  background-color: #2a9c47;
+  color: var(--text-primary);
+  border: 1px solid #2a9c47;
+  font-size: 12px;
+  padding: 4px 8px;
+  min-height: 32px;
+  white-space: nowrap;
+}
+
+.btn-progression:hover:not(:disabled) {
+  background-color: #238a3e;
+  box-shadow: var(--shadow-md);
+}
+
+.btn-progression.active {
+  background-color: #1e7a34;
+  border-color: #1e7a34;
+}
+
+.btn-progression:disabled {
+  background: var(--bg-elevated);
+  color: var(--text-disabled);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.weight-suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background-color: rgba(42, 156, 71, 0.1);
+  border: 1px solid #2a9c47;
+  border-radius: var(--radius-md);
+  margin-bottom: 12px;
+  gap: 12px;
+}
+
+.suggestion-text {
+  flex: 1;
+  font-size: 14px;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.suggestion-reason {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: normal;
+  margin-left: 4px;
+}
+
+.btn-apply-suggestion {
+  background-color: #2a9c47;
+  color: var(--text-primary);
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-base);
+  white-space: nowrap;
+}
+
+.btn-apply-suggestion:hover:not(:disabled) {
+  background-color: #238a3e;
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-apply-suggestion:disabled {
+  background: var(--bg-elevated);
+  color: var(--text-disabled);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 /* Extra small devices */
 @media (max-width: 480px) {
   .set-entry {
@@ -304,5 +399,17 @@
 
   .set-actions {
     gap: 8px;
+  }
+
+  .weight-suggestion {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .btn-progression {
+    font-size: 11px;
+    padding: 6px;
+    min-height: 36px;
   }
 }

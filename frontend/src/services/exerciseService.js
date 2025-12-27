@@ -31,7 +31,7 @@ const exerciseService = {
    */
   create: async (exerciseData) => {
     const response = await apiClient.post('/api/exercises', exerciseData)
-    toast.success('Exercise created successfully!')
+    toast.success('New exercise added to your routine! Time to master it!')
     return response.data
   },
 
@@ -43,7 +43,7 @@ const exerciseService = {
    */
   update: async (id, exerciseData) => {
     const response = await apiClient.put(`/api/exercises/${id}`, exerciseData)
-    toast.success('Exercise updated successfully!')
+    toast.success('Exercise form perfected! Your technique is getting stronger!')
     return response.data
   },
 
@@ -54,7 +54,7 @@ const exerciseService = {
    */
   delete: async (id) => {
     const response = await apiClient.delete(`/api/exercises/${id}`)
-    toast.success('Exercise deleted successfully!')
+    toast.success('Exercise removed from your routine. Making room for new gains!')
     return response.data
   },
 

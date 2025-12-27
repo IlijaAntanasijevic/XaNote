@@ -15,10 +15,10 @@ export const isValidEmail = (email) => {
  */
 export const validatePassword = (password) => {
   if (!password) {
-    return { isValid: false, message: 'Password is required' }
+    return { isValid: false, message: 'You forgot your password! Can\'t enter the gym without your key!' }
   }
   if (password.length < 6) {
-    return { isValid: false, message: 'Password must be at least 6 characters' }
+    return { isValid: false, message: 'Password too weak! Bulk it up with at least 6 characters!' }
   }
   return { isValid: true, message: '' }
 }
@@ -30,10 +30,10 @@ export const validatePassword = (password) => {
  */
 export const validateExerciseName = (name) => {
   if (!name || name.trim().length === 0) {
-    return { isValid: false, message: 'Exercise name is required' }
+    return { isValid: false, message: 'Every exercise needs a name! What are we calling this movement?' }
   }
   if (name.trim().length > 255) {
-    return { isValid: false, message: 'Exercise name is too long' }
+    return { isValid: false, message: 'Exercise name too long! Keep it short and punchy!' }
   }
   return { isValid: true, message: '' }
 }
@@ -45,14 +45,14 @@ export const validateExerciseName = (name) => {
  */
 export const validateWeight = (weight) => {
   if (weight === null || weight === undefined || weight === '') {
-    return { isValid: false, message: 'Weight is required' }
+    return { isValid: false, message: 'Missing weight! How much are you lifting, champ?' }
   }
   const numWeight = Number(weight)
   if (isNaN(numWeight) || numWeight < 0) {
-    return { isValid: false, message: 'Weight must be a positive number' }
+    return { isValid: false, message: 'Weight can\'t be negative! We\'re lifting up, not down!' }
   }
   if (numWeight > 9999) {
-    return { isValid: false, message: 'Weight value is too large' }
+    return { isValid: false, message: 'That\'s way too heavy! Even the strongest lifters have limits!' }
   }
   return { isValid: true, message: '' }
 }
@@ -64,14 +64,14 @@ export const validateWeight = (weight) => {
  */
 export const validateReps = (reps) => {
   if (reps === null || reps === undefined || reps === '') {
-    return { isValid: false, message: 'Reps is required' }
+    return { isValid: false, message: 'Rep count missing! How many did you crush?' }
   }
   const numReps = Number(reps)
   if (isNaN(numReps) || numReps < 1 || !Number.isInteger(numReps)) {
-    return { isValid: false, message: 'Reps must be a positive integer' }
+    return { isValid: false, message: 'Rep count must be a whole number! No half-reps allowed!' }
   }
   if (numReps > 999) {
-    return { isValid: false, message: 'Reps value is too large' }
+    return { isValid: false, message: 'That\'s too many reps! Even marathon runners take breaks!' }
   }
   return { isValid: true, message: '' }
 }

@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, status, Depends
 from typing import Dict
 
 from app.models.schemas import UserCreate, UserLogin
+from pydantic import BaseModel
 from app.services.auth_service import AuthService, AuthenticationError
 from app.middleware.auth import get_current_user
 from app.config import get_settings
@@ -195,4 +196,120 @@ async def refresh_token(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=f"Token refresh failed: {str(e)}"
+        )
+
+
+# Pydantic models for password reset
+class ForgotPasswordRequest(BaseModel):
+    email: str
+
+
+class ValidateResetTokenRequest(BaseModel):
+    token: str
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    password: str
+
+
+@router.post("/forgot-password")
+async def forgot_password(
+    request: ForgotPasswordRequest,
+    auth_service: AuthService = Depends(get_auth_service)
+) -> Dict:
+    """
+    Request a password reset link.
+    
+    Args:
+        request: Contains email address
+        auth_service: Pre-initialized AuthService from container
+        
+    Returns:
+        Dict with success message
+        
+    Raises:
+        HTTPException: If request fails
+    """
+    try:
+        result = await auth_service.request_password_reset(
+            email=request.email,
+            base_url=settings.frontend_url
+        )
+        return result
+    except AuthenticationError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
+
+
+@router.post("/validate-reset-token")
+async def validate_reset_token(
+    request: ValidateResetTokenRequest,
+    auth_service: AuthService = Depends(get_auth_service)
+) -> Dict:
+    """
+    Validate a password reset token.
+    
+    Args:
+        request: Contains reset token
+        auth_service: Pre-initialized AuthService from container
+        
+    Returns:
+        Dict with validation status
+        
+    Raises:
+        HTTPException: If token is invalid or expired
+    """
+    try:
+        result = await auth_service.validate_reset_token(request.token)
+        return result
+    except AuthenticationError as e:
+        error_message = str(e)
+        if "expired" in error_message.lower():
+            raise HTTPException(
+                status_code=status.HTTP_410_GONE,
+                detail="Reset token has expired"
+            )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=error_message
+        )
+
+
+@router.post("/reset-password")
+async def reset_password(
+    request: ResetPasswordRequest,
+    auth_service: AuthService = Depends(get_auth_service)
+) -> Dict:
+    """
+    Reset user password using a valid token.
+    
+    Args:
+        request: Contains reset token and new password
+        auth_service: Pre-initialized AuthService from container
+        
+    Returns:
+        Dict with success message
+        
+    Raises:
+        HTTPException: If reset fails
+    """
+    try:
+        result = await auth_service.reset_password(
+            token=request.token,
+            new_password=request.password
+        )
+        return result
+    except AuthenticationError as e:
+        error_message = str(e)
+        if "expired" in error_message.lower() or "invalid" in error_message.lower():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid or expired reset token"
+            )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=error_message
         )
