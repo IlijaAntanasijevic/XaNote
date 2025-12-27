@@ -1,0 +1,22 @@
+User-agent: *
+Allow: /
+Allow: /login
+Allow: /register
+Allow: /forgot-password
+
+# Block private/protected routes from crawling
+Disallow: /exercises
+Disallow: /templates
+Disallow: /session
+Disallow: /progress
+Disallow: /confirm-email
+Disallow: /reset-password
+
+# Block API endpoints
+Disallow: /api/
+
+# Allow sitemap
+Sitemap: https://xa-note.vercel.app/sitemap.xml
+
+# Crawl delay (optional - be respectful to search engines)
+Crawl-delay: 1

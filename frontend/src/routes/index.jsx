@@ -6,6 +6,7 @@ import EmailConfirmation from '../components/auth/EmailConfirmation'
 import ForgotPasswordForm from '../components/auth/ForgotPasswordForm'
 import ResetPasswordForm from '../components/auth/ResetPasswordForm'
 import HomePage from '../components/common/HomePage'
+import NotFoundPage from '../components/common/NotFoundPage'
 import ExercisesPage from '../components/exercises/ExercisesPage'
 import TemplatesPage from '../components/templates/TemplatesPage'
 import SessionsPage from '../components/sessions/SessionsPage'
@@ -72,8 +73,8 @@ const AppRoutes = () => {
         }
       />
 
-      {/* Catch all - redirect to home */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      {/* Catch all - 404 page */}
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )
 }

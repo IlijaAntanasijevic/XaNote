@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { isValidEmail } from '../../utils/validators'
+import SEO from '../common/SEO'
 
 const LoginPage = () => {
   const [email, setEmail] = useState('')
@@ -66,7 +67,14 @@ const LoginPage = () => {
   }
 
   return (
-    <div className="auth-container">
+    <>
+      <SEO 
+        title="Login - XaNote Gym Tracker"
+        description="Sign in to your XaNote account to access your workout logs, exercise templates, and fitness progress tracking."
+        url="/login"
+        noIndex={true}
+      />
+      <div className="auth-container">
       <div className="auth-card">
         <h1>Login</h1>
         
@@ -138,6 +146,7 @@ const LoginPage = () => {
         </div>
       </div>
     </div>
+    </>
   )
 }
 
