@@ -135,7 +135,7 @@ This project is licensed under the MIT License.
 
 ## 🔗 Links
 
-- [Live Demo](https://xa-note.vercel.app)
+- [Live Demo](https://xa-note.vercel.app) - Server need 1min to raised :)
 - [API Documentation](https://your-backend.render.com/docs)
 - [GitHub Repository](https://github.com/yourusername/gym-tracker)
 
