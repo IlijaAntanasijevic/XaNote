@@ -89,7 +89,7 @@ const SessionRecovery = ({ session, onResume, onDiscard }) => {
           <div className="modal-content discard-confirm-modal" onClick={(e) => e.stopPropagation()}>
             <h3>Cancel Workout Session?</h3>
             <p>Are you sure you want to cancel this workout session?</p>
-            <p className="modal-note">All saved sets will be preserved, but the session will be marked as cancelled.</p>
+            <p className="modal-note">Cancelled workouts don't appear in your history, so you won't be able to see the sets you logged. To keep them, resume the workout and complete it.</p>
             <div className="modal-actions">
               <button
                 onClick={handleDiscardConfirm}

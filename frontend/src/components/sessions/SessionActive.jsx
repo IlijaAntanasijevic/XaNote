@@ -196,7 +196,7 @@ const SessionActive = ({ session, onSessionEnded }) => {
         <div className="modal-overlay" onClick={() => setShowCancelModal(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <h3>Cancel Workout?</h3>
-            <p>Are you sure you want to cancel this workout session? All saved sets will be preserved.</p>
+            <p>Are you sure you want to cancel this workout session? Cancelled workouts don't appear in your history, so you won't be able to see the sets you logged. To keep them, complete the workout instead.</p>
             <div className="modal-actions">
               <button
                 onClick={handleCancelConfirm}
