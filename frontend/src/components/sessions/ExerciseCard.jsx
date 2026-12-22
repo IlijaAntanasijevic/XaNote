@@ -28,7 +28,7 @@ const ExerciseCard = ({
         ...setData
       })
       
-      setSets([...sets, newSet])
+      setSets(prev => [...prev, newSet])
       setIsAddingSet(false)
     } catch (err) {
       console.error('Failed to add set:', err)
@@ -43,7 +43,7 @@ const ExerciseCard = ({
       setLoading(true)
       const updatedSet = await sessionService.updateSet(sessionId, setId, setData)
       
-      setSets(sets.map(s => s.id === setId ? updatedSet : s))
+      setSets(prev => prev.map(s => s.id === setId ? updatedSet : s))
     } catch (err) {
       console.error('Failed to update set:', err)
       throw err
@@ -57,7 +57,7 @@ const ExerciseCard = ({
       setLoading(true)
       await sessionService.deleteSet(sessionId, setId)
       
-      setSets(sets.filter(s => s.id !== setId))
+      setSets(prev => prev.filter(s => s.id !== setId))
     } catch (err) {
       console.error('Failed to delete set:', err)
     } finally {

@@ -8,6 +8,7 @@ import { getActiveSession, setActiveSession as saveActiveSession, removeActiveSe
 const SessionsPage = () => {
   const [activeSession, setActiveSession] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [showRecovery, setShowRecovery] = useState(false)
   const [recoverySession, setRecoverySession] = useState(null)
 
@@ -18,6 +19,7 @@ const SessionsPage = () => {
   const checkForActiveSession = async () => {
     try {
       setLoading(true)
+      setLoadFailed(false)
       
       // First, check local storage for saved session
       const savedSession = getActiveSession()
@@ -47,6 +49,7 @@ const SessionsPage = () => {
       }
     } catch (err) {
       console.error('Failed to check for active session:', err)
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
@@ -89,6 +92,21 @@ const SessionsPage = () => {
     )
   }
 
+  if (loadFailed) {
+    return (
+      <div className="page-container">
+        <div className="session-start">
+          <div className="error-message">
+            Couldn't check for an active workout. Any sets you saved are safe.
+          </div>
+          <button onClick={checkForActiveSession} className="btn-retry">
+            Try Again
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="page-container">
       {showRecovery && recoverySession && (
@@ -105,7 +123,10 @@ const SessionsPage = () => {
           onSessionEnded={handleSessionEnded}
         />
       ) : (
-        <SessionStart onSessionStarted={handleSessionStarted} />
+        <SessionStart
+          onSessionStarted={handleSessionStarted}
+          onActiveSessionExists={checkForActiveSession}
+        />
       )}
     </div>
   )

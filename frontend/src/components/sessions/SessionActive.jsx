@@ -118,7 +118,7 @@ const SessionActive = ({ session, onSessionEnded }) => {
     <div className="session-active">
       <div className="session-header">
         <div className="session-info">
-          <h2>{session.template?.name || 'Workout Session'}</h2>
+          <h2>{session.template_name || 'Workout Session'}</h2>
           <div className="session-meta">
             <span className="session-duration">Duration: {formatDuration()}</span>
           </div>

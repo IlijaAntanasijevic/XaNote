@@ -58,7 +58,7 @@ const SessionRecovery = ({ session, onResume, onDiscard }) => {
           <p>You have an active workout session. Would you like to resume it or start fresh?</p>
           
           <div className="session-recovery-info">
-            <h3>{session.template?.name || 'Workout Session'}</h3>
+            <h3>{session.template_name || 'Workout Session'}</h3>
             <div className="session-meta">
               <span>Started: {formatDuration()} ago</span>
             </div>
