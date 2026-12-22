@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import SetEntry from './SetEntry'
 import sessionService from '../../services/sessionService'
 import { toast } from '../../utils/toast'
@@ -7,18 +7,14 @@ import './ExerciseCard.css'
 const ExerciseCard = ({ 
   sessionExercise, 
   sessionId, 
-  previousData,
-  onSetsUpdated
+  previousData
 }) => {
-  const [sets, setSets] = useState([])
+  // The API returns exercise_sets without a guaranteed order
+  const [sets, setSets] = useState(() =>
+    [...(sessionExercise.exercise_sets || [])].sort((a, b) => a.set_number - b.set_number)
+  )
   const [isAddingSet, setIsAddingSet] = useState(false)
   const [loading, setLoading] = useState(false)
-
-  useEffect(() => {
-    if (sessionExercise.sets) {
-      setSets(sessionExercise.sets)
-    }
-  }, [sessionExercise.sets])
 
   const handleAddSet = () => {
     setIsAddingSet(true)
@@ -34,10 +30,6 @@ const ExerciseCard = ({
       
       setSets([...sets, newSet])
       setIsAddingSet(false)
-      
-      if (onSetsUpdated) {
-        onSetsUpdated()
-      }
     } catch (err) {
       console.error('Failed to add set:', err)
       throw err
@@ -52,10 +44,6 @@ const ExerciseCard = ({
       const updatedSet = await sessionService.updateSet(sessionId, setId, setData)
       
       setSets(sets.map(s => s.id === setId ? updatedSet : s))
-      
-      if (onSetsUpdated) {
-        onSetsUpdated()
-      }
     } catch (err) {
       console.error('Failed to update set:', err)
       throw err
@@ -70,10 +58,6 @@ const ExerciseCard = ({
       await sessionService.deleteSet(sessionId, setId)
       
       setSets(sets.filter(s => s.id !== setId))
-      
-      if (onSetsUpdated) {
-        onSetsUpdated()
-      }
     } catch (err) {
       console.error('Failed to delete set:', err)
     } finally {

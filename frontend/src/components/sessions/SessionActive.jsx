@@ -5,8 +5,7 @@ import progressService from '../../services/progressService'
 import { setActiveSession as saveActiveSession } from '../../utils/storage'
 import './SessionActive.css'
 
-const SessionActive = ({ session: initialSession, onSessionEnded }) => {
-  const [session, setSession] = useState(initialSession)
+const SessionActive = ({ session, onSessionEnded }) => {
   const [completing, setCompleting] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [showCompleteModal, setShowCompleteModal] = useState(false)
@@ -48,15 +47,6 @@ const SessionActive = ({ session: initialSession, onSessionEnded }) => {
       saveActiveSession(session)
     }
   }, [session])
-
-  const refreshSession = async () => {
-    try {
-      const updatedSession = await sessionService.getById(session.id)
-      setSession(updatedSession)
-    } catch (err) {
-      console.error('Failed to refresh session:', err)
-    }
-  }
 
   const handleCompleteClick = () => {
     setShowCompleteModal(true)
@@ -169,7 +159,6 @@ const SessionActive = ({ session: initialSession, onSessionEnded }) => {
                 sessionExercise={exercise}
                 sessionId={session.id}
                 previousData={previousData}
-                onSetsUpdated={refreshSession}
               />
             )
           })
