@@ -1,14 +1,13 @@
 import { useState, useEffect } from 'react'
 import progressService from '../../services/progressService'
 import exerciseService from '../../services/exerciseService'
-import ProgressTable from './ProgressTable'
-import './ExerciseProgress.css'
+import ProgressList from './ProgressList'
 
 /**
  * ExerciseProgress Component
  * 
  * Displays exercise history with filtering capability.
- * Shows weight and rep progression over time in a tabular view.
+ * Shows weight and rep progression over time as a trend and a list.
  * Allows user to select an exercise and view its progression data.
  * 
  * Requirements: 6.3, 6.4
@@ -36,6 +35,7 @@ const ExerciseProgress = () => {
   const loadExercises = async () => {
     try {
       setLoadingExercises(true)
+      setError(null)
       const data = await exerciseService.getAll()
       setExercises(data)
       
@@ -45,7 +45,7 @@ const ExerciseProgress = () => {
       }
     } catch (err) {
       console.error('Failed to load exercises:', err)
-      setError('Failed to load exercises. Please try again.')
+      setError('Couldn\'t load your exercises.')
     } finally {
       setLoadingExercises(false)
     }
@@ -57,14 +57,11 @@ const ExerciseProgress = () => {
     try {
       setLoading(true)
       setError(null)
-      console.log('Loading progression for exercise:', selectedExerciseId)
       const data = await progressService.getExerciseProgress(selectedExerciseId)
-      console.log('Progression data received:', data)
-      console.log('Number of progression entries:', data?.progression?.length || 0)
       setProgressionData(data)
     } catch (err) {
       console.error('Failed to load exercise progression:', err)
-      setError('Failed to load exercise progression. Please try again.')
+      setError('Couldn\'t load the progress of this exercise.')
       setProgressionData(null)
     } finally {
       setLoading(false)
@@ -76,43 +73,21 @@ const ExerciseProgress = () => {
   }
 
   if (loadingExercises) {
-    return (
-      <div className="exercise-progress">
-        <div className="loading-state">
-          <p>Loading exercises...</p>
-        </div>
-      </div>
-    )
+    return <p className="state">Loading…</p>
   }
 
-  if (exercises.length === 0) {
-    return (
-      <div className="exercise-progress">
-        <div className="empty-state">
-          <div className="empty-state-icon">💪</div>
-          <h3 className="empty-state-title">No Exercises Yet</h3>
-          <p className="empty-state-message">
-            Create some exercises first to track your progress!
-          </p>
-        </div>
-      </div>
-    )
+  if (exercises.length === 0 && !error) {
+    return <p className="state">Create an exercise and log it in a workout to follow its progress.</p>
   }
-
-  const selectedExercise = exercises.find(ex => ex.id === selectedExerciseId)
 
   return (
-    <div className="exercise-progress">
-      <div className="exercise-selector">
-        <label htmlFor="exercise-select" className="exercise-selector-label">
-          Select Exercise
-        </label>
+    <>
+      {exercises.length > 0 && (
         <select
-          id="exercise-select"
-          className="exercise-select"
+          className="field"
           value={selectedExerciseId}
           onChange={handleExerciseChange}
-          disabled={loadingExercises}
+          aria-label="Exercise"
         >
           {exercises.map((exercise) => (
             <option key={exercise.id} value={exercise.id}>
@@ -120,46 +95,23 @@ const ExerciseProgress = () => {
             </option>
           ))}
         </select>
-      </div>
+      )}
 
-      {error && (
-        <div className="error-state">
+      {error ? (
+        <div className="state">
           <p>{error}</p>
-          <button onClick={loadExerciseProgression} className="btn btn-secondary">
-            Retry
+          <button onClick={selectedExerciseId ? loadExerciseProgression : loadExercises} className="btn">
+            Try again
           </button>
         </div>
+      ) : loading ? (
+        <p className="state">Loading…</p>
+      ) : progressionData?.progression?.length > 0 ? (
+        <ProgressList progressionData={progressionData.progression} />
+      ) : (
+        <p className="state">No finished workout has this exercise yet.</p>
       )}
-
-      {loading && (
-        <div className="loading-state">
-          <p>Loading progression data...</p>
-        </div>
-      )}
-
-      {!loading && !error && selectedExercise && (
-        <>
-          <div className="exercise-progress-header">
-            <h2 className="exercise-progress-title">{selectedExercise.name}</h2>
-            <p className="exercise-progress-subtitle">
-              {progressionData?.progression?.length || 0} workout sessions
-            </p>
-          </div>
-
-          <div className="progress-content">
-            {progressionData && progressionData.progression && progressionData.progression.length > 0 ? (
-              <ProgressTable progressionData={progressionData.progression} />
-            ) : (
-              <div className="empty-state">
-                <p className="empty-state-message">
-                  No workout data yet for this exercise. Complete a workout to start tracking!
-                </p>
-              </div>
-            )}
-          </div>
-        </>
-      )}
-    </div>
+    </>
   )
 }
 

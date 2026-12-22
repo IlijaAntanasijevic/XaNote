@@ -3,7 +3,6 @@ import TemplateList from './TemplateList'
 import TemplateForm from './TemplateForm'
 import DeleteTemplateConfirmation from './DeleteTemplateConfirmation'
 import templateService from '../../services/templateService'
-import './TemplatesPage.css'
 
 const TemplatesPage = () => {
   const [showForm, setShowForm] = useState(false)
@@ -45,7 +44,7 @@ const TemplatesPage = () => {
       setDeleteError(null)
       await templateService.delete(deletingTemplate.id)
       setDeletingTemplate(null)
-      setRefreshKey(prev => prev + 1) // Trigger list refresh
+      handleFormSuccess()
     } catch (err) {
       setDeleteError(err.response?.data?.error?.message || 'Failed to delete template')
     } finally {
@@ -59,28 +58,22 @@ const TemplatesPage = () => {
   }
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <h1>Workout Templates</h1>
-        <button className="btn-create" onClick={handleCreateNew}>
-          + Create Template
-        </button>
-      </div>
-
-      {showForm && (
+    <>
+      {showForm ? (
         <TemplateForm
           template={editingTemplate}
           onSuccess={handleFormSuccess}
           onCancel={handleFormCancel}
-        />
-      )}
-
-      {!showForm && (
-        <TemplateList
-          refreshKey={refreshKey}
-          onEdit={handleEdit}
           onDelete={handleDeleteClick}
         />
+      ) : (
+        <>
+          <div className="page-header">
+            <h1>Templates</h1>
+            <button className="btn" onClick={handleCreateNew}>New template</button>
+          </div>
+          <TemplateList refreshKey={refreshKey} onEdit={handleEdit} />
+        </>
       )}
 
       {deletingTemplate && (
@@ -92,10 +85,8 @@ const TemplatesPage = () => {
         />
       )}
 
-      {deleteError && (
-        <div className="error-message">{deleteError}</div>
-      )}
-    </div>
+      {deleteError && <p className="error-message" role="alert">{deleteError}</p>}
+    </>
   )
 }
 

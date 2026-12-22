@@ -1,30 +1,15 @@
-import './DeleteTemplateConfirmation.css'
-
 const DeleteTemplateConfirmation = ({ template, onConfirm, onCancel, loading }) => {
   return (
-    <div className="modal-overlay">
-      <div className="modal-content">
-        <h2>Delete Template</h2>
-        <p>
-          Are you sure you want to delete <strong>{template.name}</strong>?
-        </p>
-        <p className="warning-text">
-          This will remove the template but preserve any workout sessions created from it.
-        </p>
+    <div className="modal-overlay" onClick={onCancel}>
+      <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="delete-title" onClick={(e) => e.stopPropagation()}>
+        <h2 id="delete-title">Delete {template.name}?</h2>
+        <p>Workouts you did with this template stay in your history.</p>
         <div className="modal-actions">
-          <button 
-            onClick={onConfirm} 
-            className="btn-confirm-delete"
-            disabled={loading}
-          >
-            {loading ? 'Deleting...' : 'Delete Template'}
+          <button className="btn" onClick={onCancel} disabled={loading}>
+            Keep template
           </button>
-          <button 
-            onClick={onCancel} 
-            className="btn-cancel-delete"
-            disabled={loading}
-          >
-            Cancel
+          <button className="btn btn-text danger" onClick={onConfirm} disabled={loading}>
+            {loading ? 'Deleting…' : 'Delete template'}
           </button>
         </div>
       </div>

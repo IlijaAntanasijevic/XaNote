@@ -37,9 +37,7 @@ const getErrorMessage = (error) => {
   
   // Network errors
   if (error.code === 'ECONNABORTED') {
-    const timeoutMsg = duration 
-      ? `That request took too long — even our server needs to breathe between sets!`
-      : 'That request took too long — even our server needs to breathe between sets!';
+    const timeoutMsg = 'The server took too long to answer. Try again.';
     
     // Log slow request details for debugging
     if (duration) {
@@ -50,7 +48,7 @@ const getErrorMessage = (error) => {
   }
   
   if (error.code === 'ERR_NETWORK' || !error.response) {
-    return 'Connection dropped the barbell! Check your network and try again!';
+    return 'No connection. Check your network and try again.';
   }
 
   // Server errors with custom messages
@@ -80,7 +78,7 @@ const getErrorMessage = (error) => {
     if (typeof detail === 'object') {
       if (detail.msg) return detail.msg;
       if (detail.message) return detail.message;
-      return 'Something went wrong. Give it another shot.';
+      return 'Something went wrong. Try again.';
     }
   }
 
@@ -88,21 +86,21 @@ const getErrorMessage = (error) => {
   const status = error.response?.status;
   switch (status) {
     case 400:
-      return 'That form needs work! Check your technique and try again.';
+      return 'Some of the values are not valid. Check them and try again.';
     case 401:
-      return 'Your gym pass expired! Time to swipe back in and continue lifting!';
+      return 'Your session expired. Log in again.';
     case 403:
-      return 'Hold up! You need to check in at the front desk before hitting the weights!';
+      return 'You don\'t have access to this.';
     case 404:
-      return 'That exercise isn\'t in our routine! Check the program and try again!';
+      return 'This no longer exists. Refresh and try again.';
     case 409:
-      return 'Workout conflict! Someone else is using that equipment.';
+      return 'This was changed somewhere else. Refresh and try again.';
     case 500:
-      return 'Our server is taking a protein break. Give it a moment to recover!';
+      return 'The server had a problem. Try again in a moment.';
     case 503:
-      return 'Gym temporarily closed for maintenance. Check back in a bit!';
+      return 'The server is unavailable. Try again in a moment.';
     default:
-      return 'Something unexpected happened. Time to try a different approach!';
+      return 'Something went wrong. Try again.';
   }
 };
 
@@ -146,8 +144,14 @@ apiClient.interceptors.response.use(
       // Don't show toast for login/register endpoints
       const isAuthEndpoint = originalRequest.url?.includes('/auth/');
       
+      // The token was just refreshed, so the server is at fault; going to /login would only send the user back here in a loop
+      if (originalRequest.__retried) {
+        toast.error('The server had a problem. Try again in a moment.');
+        return Promise.reject(error);
+      }
+      
       // The token can expire while the phone is locked; the API rejects it before doing any work, so a retry is safe
-      if (!isAuthEndpoint && !originalRequest.__retried) {
+      if (!isAuthEndpoint) {
         originalRequest.__retried = true;
         const { data } = await supabase.auth.refreshSession();
         if (data.session) {
@@ -158,7 +162,7 @@ apiClient.interceptors.response.use(
       
       if (!isAuthEndpoint && !originalRequest.__errorShown) {
         originalRequest.__errorShown = true;
-        toast.error('Your gym pass expired! Time to swipe back in and continue lifting!');
+        toast.error('Your session expired. Log in again.');
         localStorage.removeItem('access_token');
         
         // Redirect to login after a short delay

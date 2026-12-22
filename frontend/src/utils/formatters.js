@@ -48,12 +48,15 @@ export const formatDuration = (seconds) => {
 }
 
 /**
- * Format weight with unit
- * @param {number} weight - Weight value
- * @param {string} unit - Unit (default: 'kg')
- * @returns {string} Formatted weight string
+ * Format sets in one line, writing a repeated weight once
+ * @param {Array<{weight: number, reps: number}>} sets - Sets in order
+ * @returns {string} e.g. "80 × 8, 8, 7" or "80 × 8, 82.5 × 6"
  */
-export const formatWeight = (weight, unit = 'kg') => {
-  if (weight === null || weight === undefined) return '-'
-  return `${weight} ${unit}`
-}
+export const formatSets = (sets) =>
+  sets
+    .map((set, i) =>
+      i > 0 && Number(sets[i - 1].weight) === Number(set.weight)
+        ? set.reps
+        : `${Number(set.weight)} × ${set.reps}`
+    )
+    .join(', ')

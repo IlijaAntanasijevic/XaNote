@@ -7,29 +7,20 @@ const ProgressPage = () => {
   const [activeTab, setActiveTab] = useState('history') // 'history' or 'exercise'
 
   return (
-    <div className="page-container">
-      <h1>Progress Tracking</h1>
-      
+    <>
+      <h1>Progress</h1>
+
       <div className="progress-tabs">
-        <button
-          className={`tab-button ${activeTab === 'history' ? 'active' : ''}`}
-          onClick={() => setActiveTab('history')}
-        >
-          Workout History
+        <button aria-pressed={activeTab === 'history'} onClick={() => setActiveTab('history')}>
+          Workouts
         </button>
-        <button
-          className={`tab-button ${activeTab === 'exercise' ? 'active' : ''}`}
-          onClick={() => setActiveTab('exercise')}
-        >
-          Exercise Progress
+        <button aria-pressed={activeTab === 'exercise'} onClick={() => setActiveTab('exercise')}>
+          Exercises
         </button>
       </div>
 
-      <div className="progress-content">
-        {activeTab === 'history' && <SessionHistory />}
-        {activeTab === 'exercise' && <ExerciseProgress />}
-      </div>
-    </div>
+      {activeTab === 'history' ? <SessionHistory /> : <ExerciseProgress />}
+    </>
   )
 }
 

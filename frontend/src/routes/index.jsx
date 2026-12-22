@@ -5,7 +5,6 @@ import RegisterPage from '../components/auth/RegisterPage'
 import EmailConfirmation from '../components/auth/EmailConfirmation'
 import ForgotPasswordForm from '../components/auth/ForgotPasswordForm'
 import ResetPasswordForm from '../components/auth/ResetPasswordForm'
-import HomePage from '../components/common/HomePage'
 import NotFoundPage from '../components/common/NotFoundPage'
 import ExercisesPage from '../components/exercises/ExercisesPage'
 import TemplatesPage from '../components/templates/TemplatesPage'
@@ -27,8 +26,9 @@ const AppRoutes = () => {
       <Route
         path="/"
         element={
+          // Google sign-in returns here with its tokens in the URL, so redirect only once auth has read them
           <ProtectedRoute>
-            <HomePage />
+            <Navigate to="/session" replace />
           </ProtectedRoute>
         }
       />

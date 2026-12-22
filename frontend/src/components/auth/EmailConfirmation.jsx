@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../../lib/api';
-import './EmailConfirmation.css';
 
 function EmailConfirmation() {
   const [searchParams] = useSearchParams();
@@ -22,7 +21,7 @@ function EmailConfirmation() {
       try {
         const response = await api.get(`/api/auth/confirm-email?token=${token}`);
         setStatus('success');
-        setMessage(response.data.message || 'Email confirmed successfully!');
+        setMessage(response.data.message || 'You can log in now.');
         
         // Redirect to login after 3 seconds
         setTimeout(() => {
@@ -41,39 +40,28 @@ function EmailConfirmation() {
   }, [searchParams, navigate]);
 
   return (
-    <div className="email-confirmation-container">
-      <div className="email-confirmation-card">
-        {status === 'confirming' && (
-          <>
-            <div className="spinner"></div>
-            <h2>Confirming your email...</h2>
-            <p>Please wait while we verify your email address.</p>
-          </>
-        )}
-        
-        {status === 'success' && (
-          <>
-            <div className="success-icon">✓</div>
-            <h2>Email Confirmed!</h2>
-            <p>{message}</p>
-            <p className="redirect-message">Redirecting to login page...</p>
-          </>
-        )}
-        
-        {status === 'error' && (
-          <>
-            <div className="error-icon">✕</div>
-            <h2>Confirmation Failed</h2>
-            <p>{message}</p>
-            <button 
-              className="btn-primary"
-              onClick={() => navigate('/login')}
-            >
-              Go to Login
-            </button>
-          </>
-        )}
-      </div>
+    <div className="auth-card">
+      <span className="nav-brand">XaNote</span>
+
+      {status === 'confirming' && <p>Confirming your email…</p>}
+
+      {status === 'success' && (
+        <>
+          <h1>Email confirmed</h1>
+          <p>{message}</p>
+          <p>Taking you to login.</p>
+        </>
+      )}
+
+      {status === 'error' && (
+        <>
+          <h1>Confirmation failed</h1>
+          <p className="error-message">{message}</p>
+          <button className="btn btn-primary" onClick={() => navigate('/login')}>
+            Go to login
+          </button>
+        </>
+      )}
     </div>
   );
 }

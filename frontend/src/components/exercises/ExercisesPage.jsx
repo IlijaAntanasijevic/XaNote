@@ -4,7 +4,6 @@ import ExerciseList from './ExerciseList'
 import ExerciseForm from './ExerciseForm'
 import DeleteConfirmation from './DeleteConfirmation'
 import exerciseService from '../../services/exerciseService'
-import './ExercisesPage.css'
 
 const ExercisesPage = () => {
   const [showForm, setShowForm] = useState(false)
@@ -47,7 +46,7 @@ const ExercisesPage = () => {
       setDeleteError(null)
       await exerciseService.delete(deletingExercise.id)
       setDeletingExercise(null)
-      setRefreshKey(prev => prev + 1) // Trigger list refresh
+      handleFormSuccess()
     } catch (err) {
       setDeleteError(err.response?.data?.error?.message || 'Failed to delete exercise')
     } finally {
@@ -60,35 +59,31 @@ const ExercisesPage = () => {
     setDeleteError(null)
   }
 
-  const handleSearch = (query) => {
-    setSearchQuery(query)
-  }
 
   return (
-    <div className="page-container">
-      <div className="page-header">
-        <h1>Exercise Library</h1>
-        <button className="btn-create" onClick={handleCreateNew}>
-          + Create Exercise
-        </button>
-      </div>
-
+    <>
       {showForm && (
         <ExerciseForm
           exercise={editingExercise}
           onSuccess={handleFormSuccess}
           onCancel={handleFormCancel}
+          onDelete={handleDeleteClick}
         />
       )}
 
-      <ExerciseSearch onSearch={handleSearch} />
-
-      <ExerciseList
-        key={refreshKey}
-        searchQuery={searchQuery}
-        onEdit={handleEdit}
-        onDelete={handleDeleteClick}
-      />
+      {/* Hidden rather than unmounted, so the search is still there after an edit */}
+      <div hidden={showForm}>
+        <div className="page-header">
+          <h1>Exercises</h1>
+          <button className="btn" onClick={handleCreateNew}>New exercise</button>
+        </div>
+        <ExerciseSearch onSearch={setSearchQuery} />
+        <ExerciseList
+          key={refreshKey}
+          searchQuery={searchQuery}
+          onEdit={handleEdit}
+        />
+      </div>
 
       {deletingExercise && (
         <DeleteConfirmation
@@ -99,10 +94,8 @@ const ExercisesPage = () => {
         />
       )}
 
-      {deleteError && (
-        <div className="error-message">{deleteError}</div>
-      )}
-    </div>
+      {deleteError && <p className="error-message" role="alert">{deleteError}</p>}
+    </>
   )
 }
 

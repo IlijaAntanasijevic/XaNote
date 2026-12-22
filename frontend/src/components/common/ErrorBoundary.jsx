@@ -1,5 +1,4 @@
 import React from 'react';
-import './ErrorBoundary.css';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -37,36 +36,24 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="error-boundary">
-          <div className="error-boundary-content">
-            <h1>Oops! Something went wrong</h1>
-            <p className="error-message">
-              We encountered an unexpected error. Don't worry, your workout data is safe.
-            </p>
-            
+        <div className="main-content">
+          <div className="state">
+            <h1>Something went wrong</h1>
+            <p>The sets you logged are saved.</p>
+
             {process.env.NODE_ENV === 'development' && this.state.error && (
-              <details className="error-details">
-                <summary>Error Details (Development Only)</summary>
-                <pre className="error-stack">
+              <details>
+                <summary>Error details, development only</summary>
+                <pre>
                   {this.state.error.toString()}
                   {this.state.errorInfo?.componentStack}
                 </pre>
               </details>
             )}
-            
-            <div className="error-actions">
-              <button 
-                className="btn-primary" 
-                onClick={this.handleReset}
-              >
-                Try Again
-              </button>
-              <button 
-                className="btn-secondary" 
-                onClick={() => window.location.href = '/'}
-              >
-                Go to Home
-              </button>
+
+            <div className="form-actions">
+              <button className="btn btn-primary" onClick={this.handleReset}>Try again</button>
+              <button className="btn" onClick={() => window.location.href = '/'}>Go to workout</button>
             </div>
           </div>
         </div>

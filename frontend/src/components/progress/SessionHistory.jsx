@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import progressService from '../../services/progressService'
 import { formatDate, formatDuration } from '../../utils/formatters'
-import './SessionHistory.css'
 
 /**
  * SessionHistory Component
@@ -17,7 +16,6 @@ const SessionHistory = () => {
   const [sessions, setSessions] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const navigate = useNavigate()
 
   useEffect(() => {
     loadSessionHistory()
@@ -31,14 +29,10 @@ const SessionHistory = () => {
       setSessions(data)
     } catch (err) {
       console.error('Failed to load session history:', err)
-      setError('Failed to load session history. Please try again.')
+      setError('Couldn\'t load your workouts.')
     } finally {
       setLoading(false)
     }
-  }
-
-  const handleSessionClick = (sessionId) => {
-    navigate(`/progress/session/${sessionId}`)
   }
 
   const calculateDuration = (startedAt, completedAt) => {
@@ -49,75 +43,39 @@ const SessionHistory = () => {
   }
 
   if (loading) {
-    return (
-      <div className="session-history">
-        <div className="loading-state">
-          <p>Loading session history...</p>
-        </div>
-      </div>
-    )
+    return <p className="state">Loading…</p>
   }
 
   if (error) {
     return (
-      <div className="session-history">
-        <div className="error-state">
-          <p>{error}</p>
-          <button onClick={loadSessionHistory} className="btn btn-secondary">
-            Retry
-          </button>
-        </div>
+      <div className="state">
+        <p>{error}</p>
+        <button onClick={loadSessionHistory} className="btn">Try again</button>
       </div>
     )
   }
 
   if (sessions.length === 0) {
-    return (
-      <div className="session-history">
-        <div className="empty-state">
-          <div className="empty-state-icon">📊</div>
-          <h3 className="empty-state-title">No Workout History Yet</h3>
-          <p className="empty-state-message">
-            Complete your first workout to start tracking your progress!
-          </p>
-        </div>
-      </div>
-    )
+    return <p className="state">Finished workouts show up here.</p>
   }
 
   return (
-    <div className="session-history">
-      <div className="session-history-list">
-        {sessions.map((session) => {
-          const duration = calculateDuration(session.started_at, session.completed_at)
-          
-          return (
-            <div
-              key={session.id}
-              className="session-history-item"
-              onClick={() => handleSessionClick(session.id)}
-            >
-              <div className="session-header">
-                <span className="session-date">
-                  {formatDate(session.started_at)}
-                </span>
-                <span className="session-duration">
-                  {formatDuration(duration)}
-                </span>
-              </div>
-              <div className="session-template">
-                {session.template_name || 'Custom Workout'}
-                {session.training_day && (
-                  <span className="session-training-day">
-                    {session.training_day}
-                  </span>
-                )}
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </div>
+    <ul className="list cards">
+      {sessions.map((session) => (
+        <li key={session.id}>
+          <Link to={`/progress/session/${session.id}`} className="list-row">
+            <span>
+              {session.template_name || 'Custom workout'}
+              <br />
+              <span className="muted">{formatDate(session.started_at)}</span>
+            </span>
+            <span className="muted">
+              {formatDuration(calculateDuration(session.started_at, session.completed_at))}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }
 
