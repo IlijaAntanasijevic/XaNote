@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { toast } from '../utils/toast'
+import { supabase } from './supabase'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
@@ -125,7 +126,7 @@ apiClient.interceptors.response.use(
     
     return response;
   },
-  (error) => {
+  async (error) => {
     const originalRequest = error.config;
     
     // Log request duration for errors
@@ -144,6 +145,16 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401) {
       // Don't show toast for login/register endpoints
       const isAuthEndpoint = originalRequest.url?.includes('/auth/');
+      
+      // The token can expire while the phone is locked; the API rejects it before doing any work, so a retry is safe
+      if (!isAuthEndpoint && !originalRequest.__retried) {
+        originalRequest.__retried = true;
+        const { data } = await supabase.auth.refreshSession();
+        if (data.session) {
+          localStorage.setItem('access_token', data.session.access_token);
+          return apiClient(originalRequest);
+        }
+      }
       
       if (!isAuthEndpoint && !originalRequest.__errorShown) {
         originalRequest.__errorShown = true;

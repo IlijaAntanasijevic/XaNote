@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { Navigate, useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { isValidEmail } from '../../utils/validators'
 import SEO from '../common/SEO'
@@ -11,7 +11,7 @@ const LoginPage = () => {
   const [loading, setLoading] = useState(false)
   const [oauthLoading, setOauthLoading] = useState({ google: false })
   const navigate = useNavigate()
-  const { signIn, signInWithGoogle } = useAuth()
+  const { user, signIn, signInWithGoogle } = useAuth()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -64,6 +64,10 @@ const LoginPage = () => {
     } finally {
       setOauthLoading(prev => ({ ...prev, [provider]: false }))
     }
+  }
+
+  if (user) {
+    return <Navigate to="/" replace />
   }
 
   return (

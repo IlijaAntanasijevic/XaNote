@@ -6,6 +6,7 @@ const SetEntry = ({
   setNumber, 
   previousSet, 
   onSave, 
+  onCancel, 
   onDelete, 
   isNew = false
 }) => {
@@ -58,6 +59,8 @@ const SetEntry = ({
       setWeight(set.weight?.toString() || '')
       setReps(set.reps?.toString() || '')
       setIsEditing(false)
+    } else {
+      onCancel()
     }
   }
 
@@ -166,15 +169,13 @@ const SetEntry = ({
           >
             {isSaving ? 'Saving...' : 'Save'}
           </button>
-          {!isNew && (
-            <button
-              onClick={handleCancel}
-              disabled={isSaving}
-              className="btn-cancel"
-            >
-              Cancel
-            </button>
-          )}
+          <button
+            onClick={handleCancel}
+            disabled={isSaving}
+            className="btn-cancel"
+          >
+            Cancel
+          </button>
         </div>
       </div>
     )

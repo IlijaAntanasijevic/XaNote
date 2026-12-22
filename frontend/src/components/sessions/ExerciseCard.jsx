@@ -109,6 +109,7 @@ const ExerciseCard = ({
             setNumber={sets.length + 1}
             previousSet={sets.length > 0 ? sets[sets.length - 1] : getPreviousSetForNumber(1)}
             onSave={handleSaveNewSet}
+            onCancel={() => setIsAddingSet(false)}
             isNew={true}
           />
         )}
