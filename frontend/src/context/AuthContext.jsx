@@ -138,7 +138,7 @@ export const AuthProvider = ({ children }) => {
   }
 
   // Debug log to verify functions are defined
-  if (process.env.NODE_ENV === 'development') {
+  if (import.meta.env.DEV) {
     console.log('AuthContext value:', { 
       hasSignUp: typeof signUp === 'function',
       hasSignIn: typeof signIn === 'function',

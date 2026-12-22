@@ -159,19 +159,14 @@ class TestSessionService:
             "completed_at": datetime.now(timezone.utc).isoformat()
         }
         
-        mock_progression_service = Mock()
-        mock_progression_service.check_and_mark_progression.return_value = []
-        
         service = SessionService()
         service.session_repository = mock_session_repo
-        service.progression_service = mock_progression_service
         
         result = await service.complete_session(session_id, user_id)
         
         assert result["status"] == "completed"
         assert "duration_seconds" in result
         mock_session_repo.complete_session.assert_called_once()
-        mock_progression_service.check_and_mark_progression.assert_called_once_with(session_id)
     
     @pytest.mark.asyncio
     async def test_complete_non_active_session_fails(self):

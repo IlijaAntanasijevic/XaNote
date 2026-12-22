@@ -510,7 +510,7 @@ class TestErrorHandling:
 
     def test_health_check_with_unhealthy_services(self, client):
         """Test health check endpoint when services are unhealthy."""
-        with patch('app.database.connection_pool.get_connection_pool') as mock_get_pool:
+        with patch('main.get_connection_pool') as mock_get_pool:
             # Mock unhealthy connection pool
             mock_pool = AsyncMock()
             mock_health = Mock()
@@ -532,14 +532,12 @@ class TestErrorHandling:
             response = client.get("/health")
             end_time = time.time()
             
-            # Health check may return 200 or 503 depending on implementation
-            # The important thing is that it includes health information
-            assert response.status_code in [200, 503]
+            assert response.status_code == 503
             
             data = response.json()
-            assert "status" in data
-            assert "connection_pool" in data
-            assert "response_time_ms" in data
+            assert data["status"] == "unhealthy"
+            assert data["connection_pool"]["issues"] == ["Pool exhausted", "Maintenance task stopped"]
+            assert data["database"] == "disconnected"
             
             response_time = (end_time - start_time) * 1000
             assert response_time < 5000, f"Health check took {response_time:.2f}ms"
