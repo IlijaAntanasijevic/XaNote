@@ -6,7 +6,7 @@ const ProtectedRoute = ({ children }) => {
 
   if (loading) {
     return (
-      <div className="loading-container">
+      <div className="state">
         <p>Loading...</p>
       </div>
     )

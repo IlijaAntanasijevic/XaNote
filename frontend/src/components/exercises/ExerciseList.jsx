@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react'
 import exerciseService from '../../services/exerciseService'
-import './ExerciseList.css'
 
-const ExerciseList = ({ onEdit, onDelete, searchQuery }) => {
+const ExerciseList = ({ onEdit, searchQuery }) => {
   const [exercises, setExercises] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -37,51 +36,34 @@ const ExerciseList = ({ onEdit, onDelete, searchQuery }) => {
   }
 
   if (loading) {
-    return <div className="loading-container">Loading exercises...</div>
+    return <p className="state">Loading…</p>
   }
 
   if (error) {
-    return <div className="error-message">{error}</div>
+    return <p className="error-message">{error}</p>
   }
 
   if (exercises.length === 0) {
     return (
-      <div className="empty-state">
-        <p>
-          {searchQuery 
-            ? 'No exercises found matching your search.' 
-            : 'No exercises yet. Create your first exercise to get started!'}
-        </p>
-      </div>
+      <p className="state">
+        {searchQuery
+          ? 'No exercise matches your search.'
+          : 'Add the exercises you train, then combine them into templates.'}
+      </p>
     )
   }
 
   return (
-    <div className="exercise-list">
+    <ul className="list cards">
       {exercises.map((exercise) => (
-        <div key={exercise.id} className="exercise-item">
-          <div className="exercise-info">
-            <h3>{exercise.name}</h3>
-          </div>
-          <div className="exercise-actions">
-            <button 
-              className="btn-edit" 
-              onClick={() => onEdit(exercise)}
-              aria-label={`Edit ${exercise.name}`}
-            >
-              Edit
-            </button>
-            <button 
-              className="btn-delete" 
-              onClick={() => onDelete(exercise)}
-              aria-label={`Delete ${exercise.name}`}
-            >
-              Delete
-            </button>
-          </div>
-        </div>
+        <li key={exercise.id}>
+          <button className="list-row" onClick={() => onEdit(exercise)}>
+            <span>{exercise.name}</span>
+            <span className="muted">Edit</span>
+          </button>
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }
 

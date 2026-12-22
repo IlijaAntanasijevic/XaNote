@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react'
 import templateService from '../../services/templateService'
-import './TemplateList.css'
 
-const TemplateList = ({ onEdit, onDelete, refreshKey }) => {
+const TemplateList = ({ onEdit, refreshKey }) => {
   const [templates, setTemplates] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -32,47 +31,28 @@ const TemplateList = ({ onEdit, onDelete, refreshKey }) => {
   }
 
   if (loading) {
-    return <div className="loading-container">Loading templates...</div>
+    return <p className="state">Loading…</p>
   }
 
   if (error) {
-    return <div className="error-message">{error}</div>
+    return <p className="error-message">{error}</p>
   }
 
   if (templates.length === 0) {
-    return (
-      <div className="empty-state">
-        <p>No workout templates yet. Create your first template to get started!</p>
-      </div>
-    )
+    return <p className="state">A template is the list of exercises you do in one workout.</p>
   }
 
   return (
-    <div className="template-list">
+    <ul className="list cards">
       {templates.map((template) => (
-        <div key={template.id} className="template-item">
-          <div className="template-info">
-            <h3>{template.name}</h3>
-          </div>
-          <div className="template-actions">
-            <button 
-              className="btn-edit" 
-              onClick={() => onEdit(template)}
-              aria-label={`Edit ${template.name}`}
-            >
-              Edit
-            </button>
-            <button 
-              className="btn-delete" 
-              onClick={() => onDelete(template)}
-              aria-label={`Delete ${template.name}`}
-            >
-              Delete
-            </button>
-          </div>
-        </div>
+        <li key={template.id}>
+          <button className="list-row" onClick={() => onEdit(template)}>
+            <span>{template.name}</span>
+            <span className="muted">Edit</span>
+          </button>
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }
 

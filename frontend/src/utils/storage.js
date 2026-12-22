@@ -4,7 +4,6 @@
 
 const STORAGE_KEYS = {
   ACCESS_TOKEN: 'access_token',
-  ACTIVE_SESSION: 'active_session',
   USER_PREFERENCES: 'user_preferences',
 }
 
@@ -80,29 +79,6 @@ export const setAccessToken = (token) => {
  */
 export const removeAccessToken = () => {
   localStorage.removeItem(STORAGE_KEYS.ACCESS_TOKEN)
-}
-
-/**
- * Get active session data
- * @returns {object|null} Active session data
- */
-export const getActiveSession = () => {
-  return getStorageItem(STORAGE_KEYS.ACTIVE_SESSION)
-}
-
-/**
- * Set active session data
- * @param {object} session - Session data
- */
-export const setActiveSession = (session) => {
-  setStorageItem(STORAGE_KEYS.ACTIVE_SESSION, session)
-}
-
-/**
- * Remove active session data
- */
-export const removeActiveSession = () => {
-  removeStorageItem(STORAGE_KEYS.ACTIVE_SESSION)
 }
 
 export { STORAGE_KEYS }

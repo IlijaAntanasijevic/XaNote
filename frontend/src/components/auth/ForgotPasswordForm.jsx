@@ -17,7 +17,7 @@ const ForgotPasswordForm = () => {
 
     // Validate email format
     if (!isValidEmail(email)) {
-      setError('That email format needs work! Fix your technique and try again!')
+      setError('Enter a valid email address')
       return
     }
 
@@ -37,59 +37,43 @@ const ForgotPasswordForm = () => {
 
   if (submitted) {
     return (
-      <div className="auth-container">
-        <div className="auth-card">
-          <h1>Check Your Email</h1>
-          <div className="success-message">
-            <p>{message}</p>
-            <p>If you don't see the email, check your spam folder.</p>
-          </div>
-          <div className="form-actions">
-            <Link to="/login" className="link-button">
-              Back to Login
-            </Link>
-          </div>
-        </div>
+      <div className="auth-card">
+        <span className="nav-brand">XaNote</span>
+        <h1>Check your email</h1>
+        <p>{message}</p>
+        <p>If it isn&apos;t there, look in the spam folder.</p>
+        <Link to="/login" className="btn btn-primary">Back to login</Link>
       </div>
     )
   }
 
   return (
-    <div className="auth-container">
-      <div className="auth-card">
-        <h1>Reset Password</h1>
-        <p className="auth-description">
-          Enter your email address and we'll send you a link to reset your password.
-        </p>
-        
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="email">Email Address</label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              disabled={loading}
-              autoComplete="email"
-              placeholder="Enter your email address"
-            />
-          </div>
-          
-          {error && <div className="error-message">{error}</div>}
-          
-          <button type="submit" disabled={loading || !email}>
-            {loading ? 'Sending...' : 'Send Reset Link'}
-          </button>
-        </form>
-        
-        <div className="form-actions">
-          <Link to="/login" className="auth-link">
-            Back to Login
-          </Link>
+    <div className="auth-card">
+      <span className="nav-brand">XaNote</span>
+      <h1>Reset password</h1>
+      <p>We&apos;ll email you a link to set a new one.</p>
+
+      <form onSubmit={handleSubmit}>
+        <div className="form-group">
+          <label htmlFor="email">Email</label>
+          <input
+            id="email"
+            className="field"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            disabled={loading}
+            autoComplete="email"
+          />
         </div>
-      </div>
+        {error && <p className="error-message" role="alert">{error}</p>}
+        <button type="submit" className="btn btn-primary" disabled={loading || !email}>
+          {loading ? 'Sending…' : 'Send link'}
+        </button>
+      </form>
+
+      <p><Link to="/login">Back to login</Link></p>
     </div>
   )
 }

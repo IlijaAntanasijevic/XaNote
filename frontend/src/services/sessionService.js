@@ -31,7 +31,6 @@ const sessionService = {
    */
   create: async (sessionData) => {
     const response = await apiClient.post('/api/sessions', sessionData)
-    toast.success('Session activated! Time to show those weights who\'s boss!')
     return response.data
   },
 
@@ -63,7 +62,7 @@ const sessionService = {
    */
   complete: async (id) => {
     const response = await apiClient.post(`/api/sessions/${id}/complete`)
-    toast.success('Beast mode: COMPLETE! You absolutely crushed that workout!')
+    toast.success('Workout saved')
     return response.data
   },
 
@@ -75,7 +74,6 @@ const sessionService = {
    */
   addSet: async (sessionId, setData) => {
     const response = await apiClient.post(`/api/sessions/${sessionId}/sets`, setData)
-    toast.success('Rep logged! That set is officially in the books!')
     return response.data
   },
 
@@ -99,7 +97,6 @@ const sessionService = {
    */
   deleteSet: async (sessionId, setId) => {
     const response = await apiClient.delete(`/api/sessions/${sessionId}/sets/${setId}`)
-    toast.success('Set removed! Sometimes you gotta drop the weight and try again!')
     return response.data
   },
 

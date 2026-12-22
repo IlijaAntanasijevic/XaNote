@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { isValidEmail, validatePassword } from '../../utils/validators'
 
@@ -10,7 +10,6 @@ const RegisterPage = () => {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
-  const navigate = useNavigate()
   const auth = useAuth()
   const { signUp } = auth || {}
 
@@ -21,7 +20,7 @@ const RegisterPage = () => {
 
     // Validate email format
     if (!isValidEmail(email)) {
-      setError('That email format needs work! Fix your technique and try again!')
+      setError('Enter a valid email address')
       return
     }
 
@@ -34,7 +33,7 @@ const RegisterPage = () => {
 
     // Check password confirmation
     if (password !== confirmPassword) {
-      setError('Password mismatch! Make sure both reps are identical!')
+      setError('The passwords don\'t match')
       return
     }
 
@@ -42,7 +41,7 @@ const RegisterPage = () => {
 
     try {
       if (!signUp) {
-        throw new Error('Gym systems offline! Please refresh and try again.')
+        throw new Error('Registration is unavailable. Refresh and try again.')
       }
       
       await signUp(email, password)
@@ -52,9 +51,9 @@ const RegisterPage = () => {
       // Handle specific error messages
       const errorMessage = err.message || 'Failed to register'
       if (errorMessage.includes('already registered')) {
-        setError('That email is already in our system! Ready to log in instead?')
+        setError('This email already has an account. Log in instead.')
       } else if (errorMessage.includes('invalid email')) {
-        setError('That email format needs work! Fix your technique and try again!')
+        setError('Enter a valid email address')
       } else {
         setError(errorMessage)
       }
@@ -63,66 +62,68 @@ const RegisterPage = () => {
     }
   }
 
-  return (
-    <div className="auth-container">
+  if (success) {
+    return (
       <div className="auth-card">
-        <h1>Register</h1>
-        {success ? (
-          <div className="success-message">
-            <h2>Check Your Email!</h2>
-            <p>We've sent a confirmation link to <strong>{email}</strong></p>
-            <p>Please click the link in the email to confirm your account before logging in.</p>
-            <p className="note">Didn't receive the email? Check your spam folder.</p>
-            <Link to="/login" className="btn-link">Go to Login</Link>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label htmlFor="email">Email</label>
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                disabled={loading}
-                autoComplete="email"
-              />
-            </div>
-            <div className="form-group">
-              <label htmlFor="password">Password</label>
-              <input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                disabled={loading}
-                autoComplete="new-password"
-              />
-            </div>
-            <div className="form-group">
-              <label htmlFor="confirmPassword">Confirm Password</label>
-              <input
-                id="confirmPassword"
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-                disabled={loading}
-                autoComplete="new-password"
-              />
-            </div>
-            {error && <div className="error-message">{error}</div>}
-            <button type="submit" disabled={loading}>
-              {loading ? 'Registering...' : 'Register'}
-            </button>
-          </form>
-        )}
-        <p className="auth-link">
-          Already have an account? <Link to="/login">Login</Link>
-        </p>
+        <span className="nav-brand">XaNote</span>
+        <h1>Check your email</h1>
+        <p>We sent a confirmation link to <strong>{email}</strong>. Open it, then log in.</p>
+        <p>If it isn&apos;t there, look in the spam folder.</p>
+        <Link to="/login" className="btn btn-primary">Go to login</Link>
       </div>
+    )
+  }
+
+  return (
+    <div className="auth-card">
+      <span className="nav-brand">XaNote</span>
+      <h1>Register</h1>
+      <form onSubmit={handleSubmit}>
+        <div className="form-group">
+          <label htmlFor="email">Email</label>
+          <input
+            id="email"
+            className="field"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            disabled={loading}
+            autoComplete="email"
+          />
+        </div>
+        <div className="form-group">
+          <label htmlFor="password">Password</label>
+          <input
+            id="password"
+            className="field"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            disabled={loading}
+            autoComplete="new-password"
+          />
+        </div>
+        <div className="form-group">
+          <label htmlFor="confirmPassword">Repeat password</label>
+          <input
+            id="confirmPassword"
+            className="field"
+            type="password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            required
+            disabled={loading}
+            autoComplete="new-password"
+          />
+        </div>
+        {error && <p className="error-message" role="alert">{error}</p>}
+        <button type="submit" className="btn btn-primary" disabled={loading}>
+          {loading ? 'Registering…' : 'Register'}
+        </button>
+      </form>
+      <p>Already have an account? <Link to="/login">Log in</Link></p>
     </div>
   )
 }

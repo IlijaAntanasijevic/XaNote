@@ -18,7 +18,7 @@ const ResetPasswordForm = () => {
     // Validate token on component mount
     const validateToken = async () => {
       if (!token) {
-        setError('Reset link expired! Time to request a fresh one!')
+        setError('This link has expired or was already used.')
         setTokenValid(false)
         return
       }
@@ -38,16 +38,16 @@ const ResetPasswordForm = () => {
 
   const validatePassword = (password) => {
     if (password.length < 8) {
-      return 'Password too short! Pump it up to at least 8 characters!'
+      return 'Use at least 8 characters'
     }
     if (!/(?=.*[a-z])/.test(password)) {
-      return 'Password needs lowercase power! Add some small letters!'
+      return 'Add a lower case letter'
     }
     if (!/(?=.*[A-Z])/.test(password)) {
-      return 'Password needs uppercase strength! Add some capital letters!'
+      return 'Add an upper case letter'
     }
     if (!/(?=.*\d)/.test(password)) {
-      return 'Password needs some numbers! Add digits for extra strength!'
+      return 'Add a number'
     }
     return null
   }
@@ -65,7 +65,7 @@ const ResetPasswordForm = () => {
 
     // Validate password confirmation
     if (password !== confirmPassword) {
-      setError('Password mismatch! Make sure both reps are identical!')
+      setError('The passwords don\'t match')
       return
     }
 
@@ -91,116 +91,78 @@ const ResetPasswordForm = () => {
     }
   }
 
-  // Loading state while validating token
   if (tokenValid === null) {
     return (
-      <div className="auth-container">
-        <div className="auth-card">
-          <h1>Validating Reset Link...</h1>
-          <div className="loading-spinner"></div>
-        </div>
+      <div className="auth-card">
+        <span className="nav-brand">XaNote</span>
+        <p>Checking your link…</p>
       </div>
     )
   }
 
-  // Invalid token state
   if (tokenValid === false) {
     return (
-      <div className="auth-container">
-        <div className="auth-card">
-          <h1>Invalid Reset Link</h1>
-          <div className="error-message">
-            <p>{error}</p>
-          </div>
-          <div className="form-actions">
-            <Link to="/forgot-password" className="link-button">
-              Request New Reset Link
-            </Link>
-            <Link to="/login" className="auth-link">
-              Back to Login
-            </Link>
-          </div>
-        </div>
+      <div className="auth-card">
+        <span className="nav-brand">XaNote</span>
+        <h1>This link doesn&apos;t work</h1>
+        <p className="error-message">{error}</p>
+        <Link to="/forgot-password" className="btn btn-primary">Request a new link</Link>
+        <p><Link to="/login">Back to login</Link></p>
       </div>
     )
   }
 
-  // Success state
   if (success) {
     return (
-      <div className="auth-container">
-        <div className="auth-card">
-          <h1>Password Reset Successful</h1>
-          <div className="success-message">
-            <p>Your password has been successfully reset.</p>
-            <p>You will be redirected to the login page in a few seconds...</p>
-          </div>
-          <div className="form-actions">
-            <Link to="/login" className="link-button">
-              Go to Login Now
-            </Link>
-          </div>
-        </div>
+      <div className="auth-card">
+        <span className="nav-brand">XaNote</span>
+        <h1>Password changed</h1>
+        <p>Taking you to login.</p>
+        <Link to="/login" className="btn btn-primary">Log in now</Link>
       </div>
     )
   }
 
-  // Reset password form
   return (
-    <div className="auth-container">
-      <div className="auth-card">
-        <h1>Set New Password</h1>
-        <p className="auth-description">
-          Enter your new password below.
-        </p>
-        
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label htmlFor="password">New Password</label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              disabled={loading}
-              autoComplete="new-password"
-              placeholder="Enter new password"
-            />
-            <div className="password-requirements">
-              <small>
-                Password must be at least 8 characters and contain uppercase, lowercase, and numbers
-              </small>
-            </div>
-          </div>
-          
-          <div className="form-group">
-            <label htmlFor="confirmPassword">Confirm New Password</label>
-            <input
-              id="confirmPassword"
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-              disabled={loading}
-              autoComplete="new-password"
-              placeholder="Confirm new password"
-            />
-          </div>
-          
-          {error && <div className="error-message">{error}</div>}
-          
-          <button type="submit" disabled={loading || !password || !confirmPassword}>
-            {loading ? 'Resetting...' : 'Reset Password'}
-          </button>
-        </form>
-        
-        <div className="form-actions">
-          <Link to="/login" className="auth-link">
-            Back to Login
-          </Link>
+    <div className="auth-card">
+      <span className="nav-brand">XaNote</span>
+      <h1>Set a new password</h1>
+
+      <form onSubmit={handleSubmit}>
+        <div className="form-group">
+          <label htmlFor="password">New password</label>
+          <input
+            id="password"
+            className="field"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            disabled={loading}
+            autoComplete="new-password"
+          />
+          <p className="form-hint">At least 8 characters, with upper and lower case letters and a number</p>
         </div>
-      </div>
+        <div className="form-group">
+          <label htmlFor="confirmPassword">Repeat new password</label>
+          <input
+            id="confirmPassword"
+            className="field"
+            type="password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            required
+            disabled={loading}
+            autoComplete="new-password"
+          />
+        </div>
+        {error && <p className="error-message" role="alert">{error}</p>}
+        <button type="submit" className="btn btn-primary" disabled={loading || !password || !confirmPassword}>
+          {loading ? 'Saving…' : 'Save password'}
+        </button>
+      </form>
+
+      <p><Link to="/login">Back to login</Link></p>
     </div>
   )
 }

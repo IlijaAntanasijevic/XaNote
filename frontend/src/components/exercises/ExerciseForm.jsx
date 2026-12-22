@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react'
 import exerciseService from '../../services/exerciseService'
-import './ExerciseForm.css'
 
-const ExerciseForm = ({ exercise, onSuccess, onCancel }) => {
+const ExerciseForm = ({ exercise, onSuccess, onCancel, onDelete }) => {
   const [name, setName] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
@@ -21,17 +20,17 @@ const ExerciseForm = ({ exercise, onSuccess, onCancel }) => {
 
   const validateForm = () => {
     if (!name.trim()) {
-      setValidationError('Every exercise needs a name! What are we calling this movement?')
+      setValidationError('Enter a name')
       return false
     }
     
     if (name.trim().length < 2) {
-      setValidationError('Exercise name too short! Give it at least 2 characters!')
+      setValidationError('Use at least 2 characters')
       return false
     }
     
     if (name.trim().length > 100) {
-      setValidationError('Exercise name too long! Keep it under 100 characters!')
+      setValidationError('Use at most 100 characters')
       return false
     }
     
@@ -61,7 +60,7 @@ const ExerciseForm = ({ exercise, onSuccess, onCancel }) => {
       setName('')
       onSuccess()
     } catch (err) {
-      setError('Exercise save failed! The weights slipped — try lifting it again!')
+      setError("Couldn't save the exercise. Try again.")
     } finally {
       setLoading(false)
     }
@@ -75,50 +74,41 @@ const ExerciseForm = ({ exercise, onSuccess, onCancel }) => {
   }
 
   return (
-    <div className="exercise-form-container">
-      <h2>{exercise ? 'Edit Exercise' : 'Create New Exercise'}</h2>
-      
-      <form onSubmit={handleSubmit} className="exercise-form">
-        <div className="form-group">
-          <label htmlFor="exercise-name">Exercise Name</label>
-          <input
-            id="exercise-name"
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g., Bench Press, Squat, Deadlift"
-            disabled={loading}
-            autoFocus
-          />
-        </div>
+    <form onSubmit={handleSubmit} className="form">
+      <h1>{exercise ? 'Edit exercise' : 'New exercise'}</h1>
 
-        {validationError && (
-          <div className="error-message">{validationError}</div>
-        )}
+      <div className="form-group">
+        <label htmlFor="exercise-name">Name</label>
+        <input
+          id="exercise-name"
+          className="field"
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Bench press"
+          disabled={loading}
+          autoFocus
+        />
+      </div>
 
-        {error && (
-          <div className="error-message">{error}</div>
-        )}
+      {(validationError || error) && (
+        <p className="error-message" role="alert">{validationError || error}</p>
+      )}
 
-        <div className="form-actions">
-          <button 
-            type="submit" 
-            className="btn-submit" 
-            disabled={loading}
-          >
-            {loading ? 'Saving...' : (exercise ? 'Update Exercise' : 'Create Exercise')}
+      <div className="form-actions">
+        <button type="submit" className="btn btn-primary" disabled={loading}>
+          {loading ? 'Saving…' : 'Save exercise'}
+        </button>
+        <button type="button" className="btn" onClick={handleCancel} disabled={loading}>
+          Cancel
+        </button>
+        {exercise && (
+          <button type="button" className="btn btn-text danger" onClick={() => onDelete(exercise)} disabled={loading}>
+            Delete
           </button>
-          <button 
-            type="button" 
-            className="btn-cancel" 
-            onClick={handleCancel}
-            disabled={loading}
-          >
-            Cancel
-          </button>
-        </div>
-      </form>
-    </div>
+        )}
+      </div>
+    </form>
   )
 }
 

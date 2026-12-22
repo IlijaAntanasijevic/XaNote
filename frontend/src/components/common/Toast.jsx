@@ -40,33 +40,11 @@ function Toast() {
   };
 
   return (
-    <div className="toast-container">
+    <div className="toast-container" role="status">
       {toasts.map(t => (
-        <div 
-          key={t.id} 
-          className={`toast toast-${t.type}`}
-          onClick={() => removeToast(t.id)}
-        >
-          <div className="toast-content">
-            <span className="toast-icon">
-              {t.type === 'success' && '✓'}
-              {t.type === 'error' && '✕'}
-              {t.type === 'warning' && '⚠'}
-              {t.type === 'info' && 'ℹ'}
-            </span>
-            <span className="toast-message">{renderMessage(t.message)}</span>
-          </div>
-          <button 
-            className="toast-close"
-            onClick={(e) => {
-              e.stopPropagation();
-              removeToast(t.id);
-            }}
-            aria-label="Close"
-          >
-            ×
-          </button>
-        </div>
+        <button key={t.id} className={`toast toast-${t.type}`} onClick={() => removeToast(t.id)}>
+          {renderMessage(t.message)}
+        </button>
       ))}
     </div>
   );

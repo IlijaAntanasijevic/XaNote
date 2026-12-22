@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import templateService from '../../services/templateService'
 import sessionService from '../../services/sessionService'
-import './SessionStart.css'
 
 const SessionStart = ({ onSessionStarted, onActiveSessionExists }) => {
   const [templates, setTemplates] = useState([])
@@ -21,7 +21,7 @@ const SessionStart = ({ onSessionStarted, onActiveSessionExists }) => {
       setTemplates(data)
     } catch (err) {
       console.error('Failed to load templates:', err)
-      setError('Failed to load workout templates')
+      setError('Couldn\'t load your templates.')
     } finally {
       setLoading(false)
     }
@@ -46,69 +46,55 @@ const SessionStart = ({ onSessionStarted, onActiveSessionExists }) => {
       if (err.response?.status === 409) {
         onActiveSessionExists()
       } else {
-        setError(err.response?.data?.detail || 'Failed to start workout session')
+        setError(err.response?.data?.detail || 'Couldn\'t start the workout.')
       }
       setStartingTemplateId(null)
     }
   }
 
   if (loading) {
-    return (
-      <div className="session-start">
-        <div className="loading">Loading templates...</div>
-      </div>
-    )
+    return <p className="state">Loading…</p>
   }
 
   if (error) {
     return (
-      <div className="session-start">
-        <div className="error-message">{error}</div>
-        <button onClick={loadTemplates} className="btn-retry">
-          Try Again
-        </button>
-      </div>
-    )
-  }
-
-  if (templates.length === 0) {
-    return (
-      <div className="session-start">
-        <div className="empty-state">
-          <p>No workout templates found.</p>
-          <p>Create a template first to start a workout session.</p>
-        </div>
+      <div className="state">
+        <p>{error}</p>
+        <button onClick={loadTemplates} className="btn">Try again</button>
       </div>
     )
   }
 
   return (
-    <div className="session-start">
-      <h2>Start Workout</h2>
-      <p className="subtitle">Select a template to begin your workout</p>
-      
-      <div className="template-list">
-        {templates.map((template) => (
-          <div key={template.id} className="template-card">
-            <div className="template-info">
-              <h3>{template.name}</h3>
-              {template.exercises && template.exercises.length > 0 && (
-                <p className="exercise-count">
-                  {template.exercises.length} exercise{template.exercises.length !== 1 ? 's' : ''}
-                </p>
-              )}
-            </div>
-            <button
-              onClick={() => handleStartSession(template.id)}
-              disabled={startingTemplateId !== null}
-              className="btn-start"
-            >
-              {startingTemplateId === template.id ? 'Starting...' : 'Start'}
-            </button>
-          </div>
-        ))}
+    <>
+      <div className="page-header">
+        <h1>Start workout</h1>
       </div>
-    </div>
+
+      {templates.length === 0 ? (
+        <div className="state">
+          <p>A workout starts from a template. Create your first one.</p>
+          <Link to="/templates" className="btn btn-primary">Go to templates</Link>
+        </div>
+      ) : (
+        <ul className="list cards">
+          {templates.map((template) => (
+            <li key={template.id}>
+              <button
+                onClick={() => handleStartSession(template.id)}
+                disabled={startingTemplateId !== null}
+                className="list-row large"
+              >
+                <span>{template.name}</span>
+                <span className="btn btn-primary">
+                  {startingTemplateId === template.id ? 'Starting…' : 'Start'}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   )
 }
 

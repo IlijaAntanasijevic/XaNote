@@ -1,13 +1,10 @@
 import { useState, useEffect } from 'react'
 import exerciseService from '../../services/exerciseService'
-import './TemplateExerciseSelector.css'
 
 const TemplateExerciseSelector = ({ selectedExercises, onExercisesChange }) => {
   const [availableExercises, setAvailableExercises] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [draggedItem, setDraggedItem] = useState(null)
-  const [draggedFromList, setDraggedFromList] = useState(null)
 
   useEffect(() => {
     loadExercises()
@@ -58,171 +55,83 @@ const TemplateExerciseSelector = ({ selectedExercises, onExercisesChange }) => {
     }
   }
 
-  // Drag and Drop handlers
-  const handleDragStart = (e, exercise, fromList) => {
-    setDraggedItem(exercise)
-    setDraggedFromList(fromList)
-    e.dataTransfer.effectAllowed = 'move'
-  }
-
-  const handleDragOver = (e) => {
-    e.preventDefault()
-    e.dataTransfer.dropEffect = 'move'
-  }
-
-  const handleDropOnAvailable = (e) => {
-    e.preventDefault()
-    if (draggedItem && draggedFromList === 'selected') {
-      handleRemoveExercise(draggedItem.id)
-    }
-    setDraggedItem(null)
-    setDraggedFromList(null)
-  }
-
-  const handleDropOnSelected = (e, targetIndex = null) => {
-    e.preventDefault()
-    e.stopPropagation()
-    if (!draggedItem) return
-
-    if (draggedFromList === 'available') {
-      // Adding from available to selected
-      handleAddExercise(draggedItem)
-    } else if (draggedFromList === 'selected' && targetIndex !== null) {
-      // Reordering within selected (only when dropped on specific item)
-      const currentIndex = selectedExercises.findIndex(ex => ex.id === draggedItem.id)
-      if (currentIndex !== -1 && currentIndex !== targetIndex) {
-        const newExercises = [...selectedExercises]
-        newExercises.splice(currentIndex, 1)
-        newExercises.splice(targetIndex, 0, draggedItem)
-        onExercisesChange(newExercises)
-      }
-    }
-    setDraggedItem(null)
-    setDraggedFromList(null)
-  }
-
-  const handleDropOnSelectedContainer = (e) => {
-    e.preventDefault()
-    if (!draggedItem) return
-
-    if (draggedFromList === 'available') {
-      // Adding from available to selected (dropped on empty area)
-      handleAddExercise(draggedItem)
-    }
-    setDraggedItem(null)
-    setDraggedFromList(null)
-  }
-
-  const handleDragEnd = () => {
-    setDraggedItem(null)
-    setDraggedFromList(null)
-  }
-
   const filteredExercises = availableExercises.filter(exercise => 
     !selectedExercises.find(e => e.id === exercise.id)
   )
 
   if (loading) {
-    return <div className="loading-container">Loading exercises...</div>
+    return <p className="state">Loading…</p>
   }
 
   if (error) {
-    return <div className="error-message">{error}</div>
+    return <p className="error-message">{error}</p>
   }
 
   return (
-    <div className="exercise-selector">
-      <div className="selector-section">
-        <h3>Available Exercises</h3>
-        <div 
-          className="available-exercises"
-          onDragOver={handleDragOver}
-          onDrop={handleDropOnAvailable}
-        >
-          {filteredExercises.length === 0 ? (
-            <p className="empty-message">All exercises have been added</p>
-          ) : (
-            filteredExercises.map(exercise => (
-              <div 
-                key={exercise.id} 
-                className={`exercise-option ${draggedItem?.id === exercise.id ? 'dragging' : ''}`}
-                draggable
-                onDragStart={(e) => handleDragStart(e, exercise, 'available')}
-                onDragEnd={handleDragEnd}
+    <>
+      <h2 className="list-title">In this template</h2>
+      {selectedExercises.length === 0 && (
+        <p className="muted">Nothing yet, tap an exercise below to add it</p>
+      )}
+      <ul className="list cards">
+        {selectedExercises.map((exercise, index) => (
+          <li key={exercise.id} className="list-row movable">
+            <span className="position">{index + 1}</span>
+            <span className="name">{exercise.name}</span>
+            <span className="row-actions">
+              <button
+                type="button"
+                className="btn-square"
+                onClick={() => handleMoveUp(index)}
+                disabled={index === 0}
+                aria-label={`Move ${exercise.name} up`}
               >
-                <span className="drag-handle">⋮⋮</span>
-                <span>{exercise.name}</span>
-                <button
-                  type="button"
-                  onClick={() => handleAddExercise(exercise)}
-                  className="btn-add"
-                  aria-label={`Add ${exercise.name}`}
-                >
-                  +
-                </button>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
+                ↑
+              </button>
+              <button
+                type="button"
+                className="btn-square"
+                onClick={() => handleMoveDown(index)}
+                disabled={index === selectedExercises.length - 1}
+                aria-label={`Move ${exercise.name} down`}
+              >
+                ↓
+              </button>
+              <button
+                type="button"
+                className="btn-square"
+                onClick={() => handleRemoveExercise(exercise.id)}
+                aria-label={`Remove ${exercise.name}`}
+              >
+                ×
+              </button>
+            </span>
+          </li>
+        ))}
+      </ul>
 
-      <div className="selector-section">
-        <h3>Selected Exercises ({selectedExercises.length})</h3>
-        <div 
-          className="selected-exercises"
-          onDragOver={handleDragOver}
-          onDrop={handleDropOnSelectedContainer}
-        >
-          {selectedExercises.length === 0 ? (
-            <p className="empty-message">Drag exercises here to add them</p>
-          ) : (
-            selectedExercises.map((exercise, index) => (
-              <div 
-                key={exercise.id} 
-                className={`selected-exercise ${draggedItem?.id === exercise.id ? 'dragging' : ''}`}
-                draggable
-                onDragStart={(e) => handleDragStart(e, exercise, 'selected')}
-                onDragOver={handleDragOver}
-                onDrop={(e) => handleDropOnSelected(e, index)}
-                onDragEnd={handleDragEnd}
-              >
-                <span className="drag-handle">⋮⋮</span>
-                <span className="exercise-number">{index + 1}.</span>
-                <span className="exercise-name">{exercise.name}</span>
-                <div className="exercise-controls">
-                  <button
-                    type="button"
-                    onClick={() => handleMoveUp(index)}
-                    disabled={index === 0}
-                    className="btn-move"
-                    aria-label="Move up"
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleMoveDown(index)}
-                    disabled={index === selectedExercises.length - 1}
-                    className="btn-move"
-                    aria-label="Move down"
-                  >
-                    ↓
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveExercise(exercise.id)}
-                    className="btn-remove"
-                    aria-label={`Remove ${exercise.name}`}
-                  >
-                    ×
-                  </button>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-    </div>
+      <h2 className="list-title section-title">Add exercises</h2>
+      {filteredExercises.length === 0 && (
+        <p className="muted">
+          {availableExercises.length === 0 ? 'Create exercises first' : 'All exercises are in this template'}
+        </p>
+      )}
+      <ul className="list cards">
+        {filteredExercises.map(exercise => (
+          <li key={exercise.id}>
+            <button
+              type="button"
+              className="list-row movable"
+              onClick={() => handleAddExercise(exercise)}
+              aria-label={`Add ${exercise.name}`}
+            >
+              <span className="name">{exercise.name}</span>
+              <span className="btn-square" aria-hidden="true">+</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 

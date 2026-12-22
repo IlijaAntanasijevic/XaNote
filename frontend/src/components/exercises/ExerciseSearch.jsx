@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react'
-import './ExerciseSearch.css'
 
 const ExerciseSearch = ({ onSearch }) => {
   const [searchTerm, setSearchTerm] = useState('')
@@ -24,33 +23,15 @@ const ExerciseSearch = ({ onSearch }) => {
     }
   }, [searchTerm, onSearch])
 
-  const handleClear = () => {
-    setSearchTerm('')
-  }
-
   return (
-    <div className="exercise-search">
-      <div className="search-input-wrapper">
-        <input
-          type="text"
-          className="search-input"
-          placeholder="Search exercises..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          aria-label="Search exercises"
-        />
-        {searchTerm && (
-          <button
-            type="button"
-            className="clear-search-btn"
-            onClick={handleClear}
-            aria-label="Clear search"
-          >
-            ✕
-          </button>
-        )}
-      </div>
-    </div>
+    <input
+      type="search"
+      className="field"
+      placeholder="Search exercises"
+      value={searchTerm}
+      onChange={(e) => setSearchTerm(e.target.value)}
+      aria-label="Search exercises"
+    />
   )
 }
 

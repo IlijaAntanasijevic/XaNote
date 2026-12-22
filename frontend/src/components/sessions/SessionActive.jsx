@@ -1,218 +1,282 @@
 import { useState, useEffect } from 'react'
-import ExerciseCard from './ExerciseCard'
 import sessionService from '../../services/sessionService'
 import progressService from '../../services/progressService'
-import { setActiveSession as saveActiveSession } from '../../utils/storage'
+import { suggestSet } from '../../utils/suggestSet'
+import { formatSets } from '../../utils/formatters'
+import NumberStepper from './NumberStepper'
 import './SessionActive.css'
 
-const SessionActive = ({ session, onSessionEnded }) => {
-  const [completing, setCompleting] = useState(false)
-  const [cancelling, setCancelling] = useState(false)
-  const [showCompleteModal, setShowCompleteModal] = useState(false)
-  const [showCancelModal, setShowCancelModal] = useState(false)
-  const [currentTime, setCurrentTime] = useState(new Date())
-  const [previousWorkoutData, setPreviousWorkoutData] = useState(null)
+const formatElapsed = (startedAt) => {
+  const total = Math.max(0, Math.floor((Date.now() - new Date(startedAt)) / 1000))
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const seconds = String(total % 60).padStart(2, '0')
 
-  // Update time every second for duration display
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}`
+    : `${minutes}:${seconds}`
+}
+
+// Separate so the ticking clock does not re-render the inputs
+const ElapsedTime = ({ startedAt }) => {
+  const [, tick] = useState(0)
+
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(new Date())
-    }, 1000)
-    
+    const timer = setInterval(() => tick(n => n + 1), 1000)
     return () => clearInterval(timer)
   }, [])
 
-  // Load previous workout data when session starts
-  useEffect(() => {
-    const loadPreviousWorkout = async () => {
-      if (session?.template_id) {
-        try {
-          console.log('Loading previous workout data for template:', session.template_id)
-          const data = await progressService.getLastTemplateWorkout(session.template_id)
-          console.log('Previous workout data:', data)
-          setPreviousWorkoutData(data)
-        } catch (err) {
-          console.error('Failed to load previous workout data:', err)
-          // Don't show error to user, just continue without previous data
-        }
-      }
-    }
-    
-    loadPreviousWorkout()
-  }, [session?.template_id])
+  return <span className="muted">{formatElapsed(startedAt)}</span>
+}
 
-  // Save session to local storage whenever it changes
-  useEffect(() => {
-    if (session) {
-      saveActiveSession(session)
-    }
-  }, [session])
-
-  const handleCompleteClick = () => {
-    setShowCompleteModal(true)
-  }
-
-  const handleCancelClick = () => {
-    setShowCancelModal(true)
-  }
-
-  const handleCompleteConfirm = async () => {
-    try {
-      setCompleting(true)
-      setShowCompleteModal(false)
-      await sessionService.complete(session.id)
-      
-      if (onSessionEnded) {
-        onSessionEnded()
-      }
-    } catch (err) {
-      console.error('Failed to complete session:', err)
-      alert('Session completion stalled! The finish line is right there — try again!')
-    } finally {
-      setCompleting(false)
-    }
-  }
-
-  const handleCancelConfirm = async () => {
-    try {
-      setCancelling(true)
-      setShowCancelModal(false)
-      await sessionService.cancel(session.id)
-      
-      if (onSessionEnded) {
-        onSessionEnded()
-      }
-    } catch (err) {
-      console.error('Failed to cancel session:', err)
-      alert('Session cancel failed! Even quitting needs proper form — retry!')
-    } finally {
-      setCancelling(false)
-    }
-  }
-
-  const formatDuration = () => {
-    if (!session.started_at) return '00:00:00'
-    
-    const start = new Date(session.started_at)
-    const diffMs = currentTime - start
-    const totalSeconds = Math.floor(diffMs / 1000)
-    
-    const hours = Math.floor(totalSeconds / 3600)
-    const minutes = Math.floor((totalSeconds % 3600) / 60)
-    const seconds = totalSeconds % 60
-    
-    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
-  }
-
-  if (!session) {
-    return (
-      <div className="session-active">
-        <div className="loading">Loading session...</div>
-      </div>
-    )
-  }
-
+const SessionActive = ({ session, onSessionEnded }) => {
   const exercises = session.exercises || []
 
+  // The API returns exercise_sets without a guaranteed order
+  const [setsByExercise, setSetsByExercise] = useState(() =>
+    Object.fromEntries(exercises.map(e => [
+      e.id,
+      [...(e.exercise_sets || [])].sort((a, b) => a.set_number - b.set_number),
+    ]))
+  )
+  // Reopening a workout continues at the last exercise that has a set
+  const [currentIndex, setCurrentIndex] = useState(() =>
+    Math.max(0, exercises.findLastIndex(e => e.exercise_sets?.length > 0))
+  )
+  const [previousWorkout, setPreviousWorkout] = useState(null) // null until loaded
+  const [draft, setDraft] = useState({}) // Only what the user changed; the rest is suggested
+  const [editingSet, setEditingSet] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [dialog, setDialog] = useState(null) // null, 'finish' or 'discard'
+  const [ending, setEnding] = useState(false)
+
+  useEffect(() => {
+    if (!session.template_id) return
+
+    progressService.getLastTemplateWorkout(session.template_id)
+      .then(data => setPreviousWorkout(data ?? {}))
+      // The workout works without it, only the suggestions are missing
+      .catch(err => console.error('Failed to load previous workout data:', err))
+  }, [session.template_id])
+
+  const exerciseName = (exercise) => exercise.exercises?.name || exercise.exercise?.name || 'Exercise'
+
+  const current = exercises[currentIndex]
+  const next = exercises[currentIndex + 1]
+  const sets = current ? setsByExercise[current.id] : []
+  const lastSets = previousWorkout?.[current?.exercise_id]?.sets || []
+
+  const suggested = editingSet
+    ? { weight: String(editingSet.weight), reps: String(editingSet.reps) }
+    : suggestSet(sets, lastSets)
+  const weight = draft.weight ?? suggested.weight
+  const reps = draft.reps ?? suggested.reps
+
+  const setNumber = editingSet ? sets.findIndex(s => s.id === editingSet.id) + 1 : sets.length + 1
+  const exerciseDone = !editingSet && next && lastSets.length > 0 && sets.length >= lastSets.length
+
+  const updateSets = (exerciseId, change) =>
+    setSetsByExercise(prev => ({ ...prev, [exerciseId]: change(prev[exerciseId]) }))
+
+  const resetEntry = () => {
+    setDraft({})
+    setEditingSet(null)
+  }
+
+  const goToExercise = (index) => {
+    setCurrentIndex(index)
+    resetEntry()
+    window.scrollTo(0, 0)
+  }
+
+  const handleEditSet = (set) => {
+    setDraft({})
+    setEditingSet(editingSet?.id === set.id ? null : set)
+  }
+
+  // Inputs stay as they are when saving fails, the API client shows the error
+  const save = async (request) => {
+    try {
+      setSaving(true)
+      await request()
+      resetEntry()
+    } catch (err) {
+      console.error('Failed to save set:', err)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    const exerciseId = current.id
+    // An empty weight shows as 0, which is right for bodyweight exercises
+    const data = { weight: parseFloat(weight) || 0, reps: parseInt(reps, 10), set_number: setNumber }
+
+    save(async () => {
+      if (editingSet) {
+        const updated = await sessionService.updateSet(session.id, editingSet.id, data)
+        updateSets(exerciseId, prev => prev.map(s => s.id === updated.id ? updated : s))
+      } else {
+        const added = await sessionService.addSet(session.id, { session_exercise_id: exerciseId, ...data })
+        updateSets(exerciseId, prev => [...prev, added])
+      }
+    })
+  }
+
+  const handleDeleteSet = () => {
+    const exerciseId = current.id
+    save(async () => {
+      await sessionService.deleteSet(session.id, editingSet.id)
+      updateSets(exerciseId, prev => prev.filter(s => s.id !== editingSet.id))
+    })
+  }
+
+  const endSession = async (request) => {
+    try {
+      setEnding(true)
+      await request(session.id)
+      onSessionEnded()
+    } catch (err) {
+      console.error('Failed to end session:', err)
+      setEnding(false)
+    }
+  }
+
+  const setCount = Object.values(setsByExercise).reduce((sum, list) => sum + list.length, 0)
+
   return (
-    <div className="session-active">
-      <div className="session-header">
-        <div className="session-info">
-          <h2>{session.template_name || 'Workout Session'}</h2>
-          <div className="session-meta">
-            <span className="session-duration">Duration: {formatDuration()}</span>
-          </div>
+    <div className="workout">
+      <div className="workout-header">
+        <div>
+          <h2>{session.template_name || 'Workout'}</h2>
+          <ElapsedTime startedAt={session.started_at} />
         </div>
-        
-        <div className="session-actions">
-          <button
-            onClick={handleCompleteClick}
-            disabled={completing || cancelling}
-            className="btn-complete"
-          >
-            {completing ? 'Completing...' : 'Complete Workout'}
-          </button>
-          <button
-            onClick={handleCancelClick}
-            disabled={completing || cancelling}
-            className="btn-cancel-session"
-          >
-            {cancelling ? 'Cancelling...' : 'Cancel'}
-          </button>
-        </div>
+        <button onClick={() => setDialog('finish')} className="btn">Finish</button>
       </div>
 
-      <div className="exercises-list">
-        {exercises.length === 0 ? (
-          <div className="empty-state">
-            <p>No exercises in this workout.</p>
-          </div>
-        ) : (
-          exercises.map((exercise) => {
-            // Get previous data for this exercise
-            const exerciseId = exercise.exercise_id || exercise.exercises?.id
-            const previousData = previousWorkoutData?.[exerciseId] || null
-            
-            return (
-              <ExerciseCard
-                key={exercise.id}
-                sessionExercise={exercise}
-                sessionId={session.id}
-                previousData={previousData}
-              />
-            )
-          })
-        )}
-      </div>
+      {current ? (
+        <form className="set-form" onSubmit={handleSubmit}>
+          <h1>{exerciseName(current)}</h1>
+          <p className="muted">Set {setNumber}</p>
 
-      {/* Complete Confirmation Modal */}
-      {showCompleteModal && (
-        <div className="modal-overlay" onClick={() => setShowCompleteModal(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h3>Complete Workout?</h3>
-            <p>Are you sure you want to complete this workout session?</p>
-            <div className="modal-actions">
-              <button
-                onClick={handleCompleteConfirm}
-                className="btn-confirm"
-                disabled={completing}
-              >
-                Yes, Complete
-              </button>
-              <button
-                onClick={() => setShowCompleteModal(false)}
-                className="btn-cancel"
-                disabled={completing}
-              >
-                Cancel
-              </button>
+          <NumberStepper
+            label="kg"
+            step={2.5}
+            value={weight}
+            onChange={value => setDraft({ ...draft, weight: value })}
+            disabled={saving}
+          />
+          <NumberStepper
+            label="reps"
+            step={1}
+            value={reps}
+            onChange={value => setDraft({ ...draft, reps: value })}
+            disabled={saving}
+          />
+
+          <div className="set-row">
+            <span className="muted">Last</span>
+            <ol className="set-boxes">
+              {lastSets.map((set, index) => (
+                <li key={index} aria-current={index === setNumber - 1 ? 'step' : undefined}>
+                  {formatSets([set])}
+                </li>
+              ))}
+            </ol>
+            {previousWorkout && lastSets.length === 0 && <span className="muted">No sets last time</span>}
+          </div>
+
+          <div className="set-row">
+            <span className="muted">Today</span>
+            <div className="set-boxes">
+              {sets.map((set, index) => (
+                <button
+                  key={set.id}
+                  type="button"
+                  onClick={() => handleEditSet(set)}
+                  disabled={saving}
+                  aria-pressed={editingSet?.id === set.id}
+                  aria-label={`Edit set ${index + 1}, ${formatSets([set])}`}
+                >
+                  {formatSets([set])}
+                </button>
+              ))}
             </div>
           </div>
-        </div>
+
+          <div className="set-actions">
+            {exerciseDone && (
+              <button type="button" className="btn btn-primary" onClick={() => goToExercise(currentIndex + 1)}>
+                Next: {exerciseName(next)}
+              </button>
+            )}
+            <button
+              key={exerciseDone ? 'another' : 'log'} // A new element, so it does not fade from orange next to the Next button
+              type="submit"
+              className={`btn ${exerciseDone ? '' : 'btn-primary'}`}
+              disabled={saving || !(parseInt(reps, 10) > 0)}
+            >
+              {saving ? 'Saving…' : editingSet ? `Save set ${setNumber}` : exerciseDone ? 'Log another set' : 'Log set'}
+            </button>
+            {editingSet && (
+              <>
+                <button type="button" className="btn" onClick={resetEntry} disabled={saving}>Cancel</button>
+                <button type="button" className="btn btn-text danger" onClick={handleDeleteSet} disabled={saving}>
+                  Delete set
+                </button>
+              </>
+            )}
+          </div>
+        </form>
+      ) : (
+        <p className="state">This workout has no exercises.</p>
       )}
 
-      {/* Cancel Confirmation Modal */}
-      {showCancelModal && (
-        <div className="modal-overlay" onClick={() => setShowCancelModal(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h3>Cancel Workout?</h3>
-            <p>Are you sure you want to cancel this workout session? Cancelled workouts don't appear in your history, so you won't be able to see the sets you logged. To keep them, complete the workout instead.</p>
-            <div className="modal-actions">
-              <button
-                onClick={handleCancelConfirm}
-                className="btn-confirm"
-                disabled={cancelling}
-              >
-                Yes, Cancel Workout
-              </button>
-              <button
-                onClick={() => setShowCancelModal(false)}
-                className="btn-cancel"
-                disabled={cancelling}
-              >
-                No, Keep Working Out
-              </button>
-            </div>
+      <ul className="list cards workout-exercises">
+        {exercises.map((exercise, index) => (
+          <li key={exercise.id}>
+            <button
+              className="list-row"
+              onClick={() => goToExercise(index)}
+              aria-current={index === currentIndex ? 'step' : undefined}
+            >
+              <span>{exerciseName(exercise)}</span>
+              <span className="muted">{formatSets(setsByExercise[exercise.id])}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {dialog && (
+        <div className="modal-overlay" onClick={() => !ending && setDialog(null)}>
+          <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="end-title" onClick={(e) => e.stopPropagation()}>
+            {dialog === 'finish' ? (
+              <>
+                <h2 id="end-title">Finish workout?</h2>
+                <p>{setCount} {setCount === 1 ? 'set' : 'sets'} in {formatElapsed(session.started_at)}</p>
+                <div className="modal-actions">
+                  <button className="btn btn-primary" onClick={() => endSession(sessionService.complete)} disabled={ending}>
+                    {ending ? 'Saving…' : 'Finish workout'}
+                  </button>
+                  <button className="btn" onClick={() => setDialog(null)} disabled={ending}>Keep training</button>
+                  <button className="btn btn-text danger" onClick={() => setDialog('discard')} disabled={ending}>
+                    Discard workout
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <h2 id="end-title">Discard workout?</h2>
+                <p>It won&apos;t appear in your history, and you won&apos;t be able to see the sets you logged. To keep them, finish the workout instead.</p>
+                <div className="modal-actions">
+                  <button className="btn" onClick={() => setDialog(null)} disabled={ending}>Keep training</button>
+                  <button className="btn btn-text danger" onClick={() => endSession(sessionService.cancel)} disabled={ending}>
+                    {ending ? 'Discarding…' : 'Discard workout'}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

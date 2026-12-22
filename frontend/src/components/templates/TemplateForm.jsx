@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react'
 import templateService from '../../services/templateService'
 import TemplateExerciseSelector from './TemplateExerciseSelector'
-import './TemplateForm.css'
 
-const TemplateForm = ({ template, onSuccess, onCancel }) => {
+const TemplateForm = ({ template, onSuccess, onCancel, onDelete }) => {
   const [name, setName] = useState('')
   const [selectedExercises, setSelectedExercises] = useState([])
   const [loading, setLoading] = useState(false)
@@ -27,7 +26,7 @@ const TemplateForm = ({ template, onSuccess, onCancel }) => {
               setSelectedExercises(exercises)
             }
           } catch (err) {
-            setError('Template data loading failed! Give it another rep!')
+            setError("Couldn't load the template. Try again.")
           }
         } else if (template.exercises) {
           // Extract exercise data from template_exercises records
@@ -49,22 +48,22 @@ const TemplateForm = ({ template, onSuccess, onCancel }) => {
 
   const validateForm = () => {
     if (!name.trim()) {
-      setValidationError('Your workout template needs a name! What\'s this routine called?')
+      setValidationError('Enter a name')
       return false
     }
     
     if (name.trim().length < 2) {
-      setValidationError('Template name too short! Give it at least 2 characters!')
+      setValidationError('Use at least 2 characters')
       return false
     }
     
     if (name.trim().length > 100) {
-      setValidationError('Template name too long! Keep it under 100 characters!')
+      setValidationError('Use at most 100 characters')
       return false
     }
 
     if (selectedExercises.length === 0) {
-      setValidationError('Empty workout? Add at least one exercise to get started!')
+      setValidationError('Add at least one exercise')
       return false
     }
     
@@ -99,7 +98,7 @@ const TemplateForm = ({ template, onSuccess, onCancel }) => {
       setSelectedExercises([])
       onSuccess()
     } catch (err) {
-      setError('Template save failed! The weights slipped — try lifting it again!')
+      setError("Couldn't save the template. Try again.")
     } finally {
       setLoading(false)
     }
@@ -113,63 +112,51 @@ const TemplateForm = ({ template, onSuccess, onCancel }) => {
     onCancel()
   }
 
+  if (loadingTemplate) {
+    return <p className="state">Loading…</p>
+  }
+
   return (
-    <div className="template-form-container">
-      <h2>{template ? 'Edit Template' : 'Create New Template'}</h2>
-      
-      {loadingTemplate ? (
-        <div className="loading-container">Loading template data...</div>
-      ) : (
-        <form onSubmit={handleSubmit} className="template-form">
-          <div className="form-group">
-            <label htmlFor="template-name">Template Name</label>
-            <input
-              id="template-name"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g., Push Day, Pull Day, Leg Day"
-              disabled={loading}
-              autoFocus
-            />
-          </div>
+    <form onSubmit={handleSubmit} className="form">
+      <h1>{template ? 'Edit template' : 'New template'}</h1>
 
-          <div className="form-group">
-            <label>Exercises</label>
-            <TemplateExerciseSelector
-              selectedExercises={selectedExercises}
-              onExercisesChange={setSelectedExercises}
-            />
-          </div>
+      <div className="form-group">
+        <label htmlFor="template-name">Name</label>
+        <input
+          id="template-name"
+          className="field"
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Push day"
+          disabled={loading}
+          autoFocus={!template}
+        />
+      </div>
 
-          {validationError && (
-            <div className="error-message">{validationError}</div>
-          )}
+      <TemplateExerciseSelector
+        selectedExercises={selectedExercises}
+        onExercisesChange={setSelectedExercises}
+      />
 
-          {error && (
-            <div className="error-message">{error}</div>
-          )}
-
-          <div className="form-actions">
-            <button 
-              type="submit" 
-              className="btn-submit" 
-              disabled={loading}
-            >
-              {loading ? 'Saving...' : (template ? 'Update Template' : 'Create Template')}
-            </button>
-            <button 
-              type="button" 
-              className="btn-cancel" 
-              onClick={handleCancel}
-              disabled={loading}
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
+      {(validationError || error) && (
+        <p className="error-message" role="alert">{validationError || error}</p>
       )}
-    </div>
+
+      <div className="form-actions sticky">
+        <button type="submit" className="btn btn-primary" disabled={loading}>
+          {loading ? 'Saving…' : 'Save template'}
+        </button>
+        <button type="button" className="btn" onClick={handleCancel} disabled={loading}>
+          Cancel
+        </button>
+        {template && (
+          <button type="button" className="btn btn-text danger" onClick={() => onDelete(template)} disabled={loading}>
+            Delete
+          </button>
+        )}
+      </div>
+    </form>
   )
 }
 
