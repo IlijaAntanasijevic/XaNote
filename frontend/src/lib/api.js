@@ -8,7 +8,7 @@ const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 10000, // 10 second timeout (reduced from 30s for faster failure detection)
+  timeout: 60000, // A sleeping free-tier server can take this long; giving up earlier makes users re-save sets that did go through
 })
 
 // Request interceptor to add auth token and track timing

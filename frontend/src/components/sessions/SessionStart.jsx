@@ -3,7 +3,7 @@ import templateService from '../../services/templateService'
 import sessionService from '../../services/sessionService'
 import './SessionStart.css'
 
-const SessionStart = ({ onSessionStarted }) => {
+const SessionStart = ({ onSessionStarted, onActiveSessionExists }) => {
   const [templates, setTemplates] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -44,7 +44,7 @@ const SessionStart = ({ onSessionStarted }) => {
       
       // Check for active session error (409 Conflict)
       if (err.response?.status === 409) {
-        setError('You already have an active workout session. Please complete or cancel it before starting a new one.')
+        onActiveSessionExists()
       } else {
         setError(err.response?.data?.detail || 'Failed to start workout session')
       }

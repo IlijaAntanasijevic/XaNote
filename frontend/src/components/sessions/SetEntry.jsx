@@ -69,13 +69,13 @@ const SetEntry = ({
 
   const incrementWeight = (amount) => {
     const currentWeight = parseFloat(weight) || 0
-    setWeight((currentWeight + amount).toFixed(1))
+    setWeight(parseFloat((currentWeight + amount).toFixed(2)).toString())
   }
 
   const decrementWeight = (amount) => {
     const currentWeight = parseFloat(weight) || 0
     const newWeight = Math.max(0, currentWeight - amount)
-    setWeight(newWeight.toFixed(1))
+    setWeight(parseFloat(newWeight.toFixed(2)).toString())
   }
 
   const incrementReps = (amount) => {
