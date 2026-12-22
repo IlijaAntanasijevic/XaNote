@@ -18,13 +18,7 @@ const SessionsPage = () => {
       setLoading(true)
       setLoadFailed(false)
 
-      const sessions = await sessionService.getAll()
-      const active = sessions.find(s => s.status === 'active')
-
-      if (active) {
-        // The list has no exercises, so load the full session
-        setActiveSession(await sessionService.getById(active.id))
-      }
+      setActiveSession(await sessionService.getActive())
     } catch (err) {
       console.error('Failed to check for active session:', err)
       setLoadFailed(true)

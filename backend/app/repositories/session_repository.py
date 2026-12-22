@@ -20,6 +20,12 @@ class SessionRepository(BaseRepository):
     - User-specific data isolation
     """
     
+    # Nested select, so the session, its exercises and sets come in one query
+    SESSION_WITH_EXERCISES = (
+        "*, workout_templates(name), session_exercises(*, exercises(id, name), "
+        "exercise_sets(id, set_number, weight, reps, session_exercise_id))"
+    )
+    
     def __init__(self, client: Optional[Client] = None):
         """
         Initialize the SessionRepository.
@@ -298,9 +304,6 @@ class SessionRepository(BaseRepository):
         """
         Retrieve a session with all its associated exercises and sets.
         
-        Uses nested select to get session, exercises, and sets in one query.
-        Optimized field selection to reduce payload size.
-        
         Args:
             session_id: UUID of the session
             user_id: UUID of the user (for data isolation)
@@ -309,11 +312,9 @@ class SessionRepository(BaseRepository):
             Dict containing the session with 'exercises' key containing ordered exercises,
             or None if session not found
         """
-        # Use nested select with optimized field selection
-        # Only select required fields from nested objects to reduce payload size
         query = (
             self.client.table(self.table_name)
-            .select("*, workout_templates(name), session_exercises(*, exercises(id, name), exercise_sets(id, set_number, weight, reps, session_exercise_id))")
+            .select(self.SESSION_WITH_EXERCISES)
             .eq("id", str(session_id))
             .eq("user_id", str(user_id))
             .single()
@@ -328,8 +329,64 @@ class SessionRepository(BaseRepository):
         if not response.data:
             return None
         
-        session = response.data
+        return self._format_session(response.data)
+    
+    def get_active_session_with_exercises(self, user_id: UUID) -> Optional[Dict[str, Any]]:
+        """
+        Retrieve the active session with all its exercises and sets in one query.
         
+        Database errors are raised, so None always means there is no active session.
+        
+        Args:
+            user_id: UUID of the user
+            
+        Returns:
+            Dict in the same shape as get_session_with_exercises, or None if no active session
+        """
+        response = (
+            self.client.table(self.table_name)
+            .select(self.SESSION_WITH_EXERCISES)
+            .eq("user_id", str(user_id))
+            .eq("status", "active")
+            .limit(1)
+            .execute()
+        )
+        
+        return self._format_session(response.data[0]) if response.data else None
+    
+    def get_last_sets(self, user_id: UUID, exercise_ids: List[str]) -> Dict[str, List[Dict[str, Any]]]:
+        """
+        Retrieve the sets of each exercise from the last completed session where it has any.
+        
+        Args:
+            user_id: UUID of the user (for data isolation)
+            exercise_ids: IDs of the exercises
+            
+        Returns:
+            Dict mapping exercise ID to its ordered sets; exercises without any are left out
+        """
+        response = (
+            self.client.table("exercises")
+            .select("id, session_exercises(workout_sessions!inner(started_at), exercise_sets!inner(set_number, weight, reps))")
+            .in_("id", exercise_ids)
+            .eq("session_exercises.workout_sessions.user_id", str(user_id))
+            .eq("session_exercises.workout_sessions.status", "completed")
+            .order("workout_sessions(started_at)", desc=True, foreign_table="session_exercises")
+            .limit(1, foreign_table="session_exercises")  # Applies per exercise
+            .execute()
+        )
+        
+        return {
+            exercise["id"]: sorted(
+                exercise["session_exercises"][0]["exercise_sets"], 
+                key=lambda s: s["set_number"]
+            )
+            for exercise in response.data
+            if exercise["session_exercises"]
+        }
+    
+    def _format_session(self, session: Dict[str, Any]) -> Dict[str, Any]:
+        """Flatten the template name and order the exercises of a nested select."""
         # Extract template info if available
         if session.get("workout_templates"):
             session["template_name"] = session["workout_templates"].get("name")

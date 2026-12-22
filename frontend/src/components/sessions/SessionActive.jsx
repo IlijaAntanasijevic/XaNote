@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
 import sessionService from '../../services/sessionService'
-import progressService from '../../services/progressService'
 import { suggestSet } from '../../utils/suggestSet'
 import { formatSets } from '../../utils/formatters'
 import NumberStepper from './NumberStepper'
@@ -43,28 +42,18 @@ const SessionActive = ({ session, onSessionEnded }) => {
   const [currentIndex, setCurrentIndex] = useState(() =>
     Math.max(0, exercises.findLastIndex(e => e.exercise_sets?.length > 0))
   )
-  const [previousWorkout, setPreviousWorkout] = useState(null) // null until loaded
   const [draft, setDraft] = useState({}) // Only what the user changed; the rest is suggested
   const [editingSet, setEditingSet] = useState(null)
   const [saving, setSaving] = useState(false)
   const [dialog, setDialog] = useState(null) // null, 'finish' or 'discard'
   const [ending, setEnding] = useState(false)
 
-  useEffect(() => {
-    if (!session.template_id) return
-
-    progressService.getLastTemplateWorkout(session.template_id)
-      .then(data => setPreviousWorkout(data ?? {}))
-      // The workout works without it, only the suggestions are missing
-      .catch(err => console.error('Failed to load previous workout data:', err))
-  }, [session.template_id])
-
   const exerciseName = (exercise) => exercise.exercises?.name || exercise.exercise?.name || 'Exercise'
 
   const current = exercises[currentIndex]
   const next = exercises[currentIndex + 1]
   const sets = current ? setsByExercise[current.id] : []
-  const lastSets = previousWorkout?.[current?.exercise_id]?.sets || []
+  const lastSets = current?.last_sets || []
 
   const suggested = editingSet
     ? { weight: String(editingSet.weight), reps: String(editingSet.reps) }
@@ -184,7 +173,9 @@ const SessionActive = ({ session, onSessionEnded }) => {
                 </li>
               ))}
             </ol>
-            {previousWorkout && lastSets.length === 0 && <span className="muted">No sets last time</span>}
+            {lastSets.length === 0 && (
+              <span className="muted">{current.last_sets ? 'No sets last time' : 'Couldn\'t load last sets'}</span>
+            )}
           </div>
 
           <div className="set-row">
