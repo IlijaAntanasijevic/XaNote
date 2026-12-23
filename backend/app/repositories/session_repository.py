@@ -22,7 +22,7 @@ class SessionRepository(BaseRepository):
     
     # Nested select, so the session, its exercises and sets come in one query
     SESSION_WITH_EXERCISES = (
-        "*, workout_templates(name), session_exercises(*, exercises(id, name), "
+        "*, workout_templates(name, template_exercises(exercise_id, order_index)), session_exercises(*, exercises(id, name), "
         "exercise_sets(id, set_number, weight, reps, session_exercise_id))"
     )
     
@@ -449,10 +449,17 @@ class SessionRepository(BaseRepository):
         }
     
     def _format_session(self, session: Dict[str, Any]) -> Dict[str, Any]:
-        """Flatten the template name and order the exercises of a nested select."""
+        """Flatten the template and order the exercises of a nested select."""
         # Extract template info if available
         if session.get("workout_templates"):
             session["template_name"] = session["workout_templates"].get("name")
+            session["template_exercise_ids"] = [
+                exercise["exercise_id"]
+                for exercise in sorted(
+                    session["workout_templates"].get("template_exercises", []), 
+                    key=lambda e: e["order_index"]
+                )
+            ]
             del session["workout_templates"]
         
         # Extract and order exercises

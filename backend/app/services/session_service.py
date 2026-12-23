@@ -15,6 +15,7 @@ from app.models.schemas import SessionExerciseAdd, SessionExerciseEdit, WorkoutS
 from app.services.exercise_service import ExerciseNotFoundError
 from app.services.progression_service import ProgressionService
 from app.services.set_service import SessionExerciseNotFoundError
+from app.services.template_service import TemplateNotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -212,7 +213,7 @@ class SessionService:
         session_data: WorkoutSessionUpdate
     ) -> Dict[str, Any]:
         """
-        Update a session's status, completion time or note.
+        Update a session's status, completion time, note or template.
         
         Args:
             session_id: UUID of the session to update
@@ -224,12 +225,20 @@ class SessionService:
             
         Raises:
             SessionNotFoundError: If the session is not found
+            TemplateNotFoundError: If the template is not the user's
         """
         # Verify session exists
         session = self.session_repository.get_session_by_id(session_id, user_id)
         
         if not session:
             raise SessionNotFoundError(f"Session with ID {session_id} not found")
+        
+        # The database only checks who owns the session, not who owns the template
+        if session_data.template_id and not self.template_repository.template_exists(
+            session_data.template_id, 
+            user_id
+        ):
+            raise TemplateNotFoundError(f"Template with ID {session_data.template_id} not found")
         
         # Update status if provided
         if session_data.status:
@@ -247,6 +256,13 @@ class SessionService:
             updated_session = self.session_repository.update(
                 session_id, 
                 {"notes": session_data.notes.strip() or None}, 
+                user_id
+            )
+        
+        if session_data.template_id:
+            updated_session = self.session_repository.update(
+                session_id, 
+                {"template_id": str(session_data.template_id)}, 
                 user_id
             )
         

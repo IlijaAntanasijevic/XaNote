@@ -1,10 +1,13 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import sessionService from '../../services/sessionService'
+import templateService from '../../services/templateService'
+import { sameExercises } from '../../utils/sameExercises'
 import { suggestSet } from '../../utils/suggestSet'
 import { formatSets } from '../../utils/formatters'
 import ExercisePicker from './ExercisePicker'
 import NoteButton from './NoteButton'
 import NumberStepper from './NumberStepper'
+import SaveTemplate from './SaveTemplate'
 import './SessionActive.css'
 
 const formatElapsed = (startedAt) => {
@@ -49,9 +52,15 @@ const SessionActive = ({ session, onSessionEnded }) => {
     Object.fromEntries([session, ...exercises].map(item => [item.id, item.notes]))
   )
   const [saving, setSaving] = useState(false)
-  const [dialog, setDialog] = useState(null) // null, 'finish' or 'discard'
+  const [dialog, setDialog] = useState(null) // null, 'finish', 'template' or 'discard'
   const [ending, setEnding] = useState(false)
   const [picker, setPicker] = useState(null) // null, 'add' or 'replace'
+  const [template, setTemplate] = useState({
+    id: session.template_id,
+    name: session.template_name,
+    exerciseIds: session.template_exercise_ids, // Missing when the template was deleted
+  })
+  const createdTemplate = useRef(null) // Created, but the workout is not moved to it yet
 
   const exerciseName = (exercise) => exercise.exercises?.name || exercise.exercise?.name || 'Exercise'
 
@@ -153,6 +162,27 @@ const SessionActive = ({ session, onSessionEnded }) => {
     resetEntry()
   }
 
+  const exerciseIds = exercises.map(e => e.exercise_id)
+  const templateDiffers = template.exerciseIds && !sameExercises(template.exerciseIds, exerciseIds)
+
+  const updateTemplate = async () => {
+    await templateService.update(template.id, { name: template.name, exercise_ids: exerciseIds })
+    setTemplate({ ...template, exerciseIds })
+  }
+
+  // The workout moves to the new template, so the history shows its name
+  const createTemplate = async (name) => {
+    const data = { name, exercise_ids: exerciseIds }
+    // Trying again after only the second request failed must not create another one
+    createdTemplate.current = createdTemplate.current
+      ? await templateService.update(createdTemplate.current.id, data)
+      : await templateService.create(data)
+    const { id } = createdTemplate.current
+    await sessionService.update(session.id, { template_id: id })
+    createdTemplate.current = null
+    setTemplate({ id, name, exerciseIds })
+  }
+
   const endSession = async (request) => {
     try {
       setEnding(true)
@@ -170,7 +200,7 @@ const SessionActive = ({ session, onSessionEnded }) => {
     <div className="workout">
       <div className="workout-header">
         <div>
-          <h2>{session.template_name || 'Workout'}</h2>
+          <h2>{template.name || 'Workout'}</h2>
           <ElapsedTime startedAt={session.started_at} />
         </div>
         <div className="workout-actions">
@@ -301,7 +331,7 @@ const SessionActive = ({ session, onSessionEnded }) => {
       {picker && (
         <ExercisePicker
           title={picker === 'add' ? 'Add exercise' : `Replace ${exerciseName(current)}`}
-          usedIds={exercises.map(e => e.exercise_id)}
+          usedIds={exerciseIds}
           places={picker === 'add' ? exercises.map(e => ({ id: e.id, name: exerciseName(e) })) : []}
           defaultPlace={current?.id}
           onPick={picker === 'add' ? addExercise : replaceExercise}
@@ -310,12 +340,21 @@ const SessionActive = ({ session, onSessionEnded }) => {
       )}
 
       {dialog && (
-        <div className="modal-overlay" onClick={() => !ending && setDialog(null)}>
+        // While saving to a template a tap outside does not close it, that would lose the name
+        <div className="modal-overlay" onClick={() => !ending && dialog !== 'template' && setDialog(null)}>
           <div className="modal-content" role="dialog" aria-modal="true" aria-labelledby="end-title" onClick={(e) => e.stopPropagation()}>
             {dialog === 'finish' ? (
               <>
                 <h2 id="end-title">Finish workout?</h2>
                 <p>{setCount} {setCount === 1 ? 'set' : 'sets'} in {formatElapsed(session.started_at)}</p>
+                {templateDiffers && (
+                  <>
+                    <p>Exercises differ from {template.name}.</p>
+                    <div className="modal-actions">
+                      <button className="btn" onClick={() => setDialog('template')} disabled={ending}>Save to a template</button>
+                    </div>
+                  </>
+                )}
                 <div className="modal-actions">
                   <button className="btn btn-primary" onClick={() => endSession(sessionService.complete)} disabled={ending}>
                     {ending ? 'Saving…' : 'Finish workout'}
@@ -326,6 +365,13 @@ const SessionActive = ({ session, onSessionEnded }) => {
                   </button>
                 </div>
               </>
+            ) : dialog === 'template' ? (
+              <SaveTemplate
+                templateName={template.name}
+                onUpdate={updateTemplate}
+                onCreate={createTemplate}
+                onBack={() => setDialog('finish')}
+              />
             ) : (
               <>
                 <h2 id="end-title">Discard workout?</h2>

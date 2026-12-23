@@ -494,7 +494,13 @@ class TestSessionRepository:
         """Test that the active session is loaded with ordered exercises in one query."""
         repo, session = self._repo_with_rows([{
             "id": "session-123",
-            "workout_templates": {"name": "Push Day"},
+            "workout_templates": {
+                "name": "Push Day", 
+                "template_exercises": [
+                    {"exercise_id": "ex-2", "order_index": 1},
+                    {"exercise_id": "ex-1", "order_index": 0}
+                ]
+            },
             "session_exercises": [
                 {"id": "se-2", "order_index": 1},
                 {"id": "se-1", "order_index": 0}
@@ -504,6 +510,7 @@ class TestSessionRepository:
         result = repo.get_active_session_with_exercises(uuid4())
         
         assert result["template_name"] == "Push Day"
+        assert result["template_exercise_ids"] == ["ex-1", "ex-2"]
         assert [e["id"] for e in result["exercises"]] == ["se-1", "se-2"]
         session.request.assert_called_once()
     

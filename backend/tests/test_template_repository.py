@@ -4,6 +4,8 @@ Tests for the TemplateRepository.
 import pytest
 from uuid import uuid4
 from unittest.mock import Mock
+from httpx import Request, Response
+from postgrest import SyncPostgrestClient
 from app.repositories.template_repository import TemplateRepository
 
 
@@ -472,46 +474,43 @@ class TestTemplateRepository:
         
         assert result is True
     
+    def _repo_with_responses(self, *responses):
+        """Repository on a real query builder whose HTTP session gives these answers in order."""
+        client = SyncPostgrestClient("http://test")
+        client.session = Mock()
+        client.session.request.side_effect = responses
+        return TemplateRepository(client=client), client.session
+    
+    def _response(self, rows):
+        return Response(200, json=rows, request=Request("GET", "http://test"))
+    
     def test_set_template_exercises(self):
-        """Test setting the complete list of exercises for a template."""
-        mock_client = Mock()
+        """Test that the new list is written over the old one before the rest is removed."""
+        template_id, exercise_ids = uuid4(), [uuid4(), uuid4()]
+        saved = [{"order_index": 0}, {"order_index": 1}]
+        repo, session = self._repo_with_responses(self._response(saved), self._response([]))
         
-        # Mock clear operation
-        clear_response = Mock()
-        clear_response.data = []
+        assert repo.set_template_exercises(template_id, exercise_ids) == saved
         
-        # Mock insert operation
-        insert_response = Mock()
-        insert_response.data = [
-            {"id": "te-1", "template_id": "t-1", "exercise_id": "ex-1", "order_index": 0},
-            {"id": "te-2", "template_id": "t-1", "exercise_id": "ex-2", "order_index": 1},
-            {"id": "te-3", "template_id": "t-1", "exercise_id": "ex-3", "order_index": 2}
+        write, remove = session.request.call_args_list
+        assert write.args[0] == "POST"
+        assert write.kwargs["params"]["on_conflict"] == "template_id,order_index"
+        assert [(r["exercise_id"], r["order_index"]) for r in write.kwargs["json"]] == [
+            (str(exercise_ids[0]), 0), (str(exercise_ids[1]), 1)
         ]
+        assert remove.args[0] == "DELETE"
+        assert remove.kwargs["params"]["template_id"] == f"eq.{template_id}"
+        assert remove.kwargs["params"]["order_index"] == "gte.2"
+    
+    def test_set_template_exercises_failure_keeps_the_old_ones(self):
+        """Test that nothing is removed when the new list can't be written."""
+        repo, session = self._repo_with_responses(ConnectionError("Connection lost"))
         
-        # Setup mock to return different responses for delete and insert
-        def table_side_effect(table_name):
-            mock_table = Mock()
-            if table_name == "template_exercises":
-                # For delete (clear)
-                mock_delete = Mock()
-                mock_delete.eq.return_value.execute.return_value = clear_response
-                mock_table.delete.return_value = mock_delete
-                
-                # For insert
-                mock_table.insert.return_value.execute.return_value = insert_response
-            return mock_table
+        with pytest.raises(ConnectionError):
+            repo.set_template_exercises(uuid4(), [uuid4()])
         
-        mock_client.table.side_effect = table_side_effect
-        
-        repo = TemplateRepository(client=mock_client)
-        template_id = uuid4()
-        exercise_ids = [uuid4(), uuid4(), uuid4()]
-        result = repo.set_template_exercises(template_id, exercise_ids)
-        
-        assert len(result) == 3
-        assert result[0]["order_index"] == 0
-        assert result[1]["order_index"] == 1
-        assert result[2]["order_index"] == 2
+        session.request.assert_called_once()
+        assert session.request.call_args.args[0] == "POST"
     
     def test_set_template_exercises_empty_list(self):
         """Test setting empty list of exercises clears template."""

@@ -15,6 +15,7 @@ from app.services.session_service import (
 )
 from app.models.schemas import SessionExerciseAdd, SessionExerciseEdit, WorkoutSessionCreate, WorkoutSessionUpdate, SessionStatus
 from app.services.set_service import SessionExerciseNotFoundError
+from app.services.template_service import TemplateNotFoundError
 
 
 class TestSessionService:
@@ -357,6 +358,25 @@ class TestSessionService:
         await service.update_session(uuid4(), uuid4(), WorkoutSessionUpdate(status=SessionStatus.COMPLETED))
         
         service.session_repository.update.assert_not_called()
+    
+    @pytest.mark.asyncio
+    async def test_update_session_template(self):
+        """Test that a session moves only to a template of the same user."""
+        user_id, session_id, template_id = uuid4(), uuid4(), uuid4()
+        service = SessionService()
+        service.session_repository = Mock()
+        service.template_repository = Mock()
+        data = WorkoutSessionUpdate(template_id=template_id)
+        
+        await service.update_session(session_id, user_id, data)
+        service.session_repository.update.assert_called_once_with(
+            session_id, {"template_id": str(template_id)}, user_id
+        )
+        
+        service.template_repository.template_exists.return_value = False
+        with pytest.raises(TemplateNotFoundError):
+            await service.update_session(session_id, user_id, data)
+        service.session_repository.update.assert_called_once()
     
     @pytest.mark.asyncio
     @pytest.mark.parametrize("sent, stored", [("Seat 4", "Seat 4"), ("", None)])
