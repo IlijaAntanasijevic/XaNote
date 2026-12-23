@@ -60,3 +60,14 @@ export const formatSets = (sets) =>
         : `${Number(set.weight)} × ${set.reps}`
     )
     .join(', ')
+
+// Older workouts keep "No sets", there was no way to skip an exercise then
+const SKIP_ADDED_AT = new Date('2026-12-23')
+
+/**
+ * Text for an exercise without sets in a finished workout
+ * @param {string} startedAt - When the workout started
+ * @returns {string} "Skipped" or "No sets"
+ */
+export const noSetsLabel = (startedAt) =>
+  new Date(startedAt) >= SKIP_ADDED_AT ? 'Skipped' : 'No sets'

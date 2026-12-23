@@ -28,6 +28,19 @@
   justify-content: space-between;
 }
 
+.set-line {
+  display: flex;
+}
+
+/* The tap area reaches down over the empty space, so the row stays as low as its text */
+.set-line .btn-text {
+  position: relative;
+  align-items: flex-start;
+  margin-bottom: -20px;
+  padding: 0 16px;
+  color: var(--text);
+}
+
 .note-button {
   display: grid;
   place-items: center;
