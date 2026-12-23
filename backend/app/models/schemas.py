@@ -150,6 +150,7 @@ class WorkoutSessionUpdate(BaseModel):
     status: Optional[SessionStatus] = None
     completed_at: Optional[datetime] = None
     notes: Optional[str] = Field(None, max_length=1000, description="Empty text removes the note")
+    template_id: Optional[UUID] = Field(None, description="Template the session is shown under")
 
 
 class WorkoutSession(WorkoutSessionBase):

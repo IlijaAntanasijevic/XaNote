@@ -1,6 +1,7 @@
 // Run with: npm test
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { sameExercises } from './sameExercises.js'
 import { suggestSet } from './suggestSet.js'
 import { formatSets, noSetsLabel } from './formatters.js'
 
@@ -38,4 +39,13 @@ test('formatSets writes a repeated weight once', () => {
 test('an exercise without sets is skipped only in workouts since skipping exists', () => {
   assert.equal(noSetsLabel('2026-12-22T18:00:00+00:00'), 'No sets')
   assert.equal(noSetsLabel('2026-12-24T18:00:00+00:00'), 'Skipped')
+})
+
+test('sameExercises sees an added, removed, replaced and moved exercise', () => {
+  const template = ['bench', 'row']
+  assert.equal(sameExercises(template, ['bench', 'row']), true)
+  assert.equal(sameExercises(template, ['bench', 'dips', 'row']), false)
+  assert.equal(sameExercises(template, ['bench']), false)
+  assert.equal(sameExercises(template, ['bench', 'squat']), false)
+  assert.equal(sameExercises(template, ['row', 'bench']), false)
 })

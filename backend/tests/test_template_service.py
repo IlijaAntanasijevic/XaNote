@@ -77,6 +77,20 @@ class TestTemplateService:
         mock_repo.set_template_exercises.assert_called_once()
     
     @pytest.mark.asyncio
+    async def test_create_template_without_its_exercises(self):
+        """Test that no empty template is left when saving its exercises fails."""
+        template_id, user_id = uuid4(), uuid4()
+        service = TemplateService()
+        service.repository = Mock()
+        service.repository.create_template.return_value = {"id": str(template_id)}
+        service.repository.set_template_exercises.side_effect = ConnectionError("Connection lost")
+        
+        with pytest.raises(ConnectionError):
+            await service.create_template(user_id, WorkoutTemplateCreate(name="Push Day"), [uuid4()])
+        
+        service.repository.delete_template.assert_called_once_with(template_id, user_id)
+    
+    @pytest.mark.asyncio
     async def test_get_template(self):
         """Test retrieving a template by ID."""
         mock_repo = Mock()

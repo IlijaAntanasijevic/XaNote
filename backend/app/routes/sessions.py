@@ -15,6 +15,7 @@ from app.services.session_service import (
     SessionNotActiveError
 )
 from app.services.exercise_service import ExerciseNotFoundError
+from app.services.template_service import TemplateNotFoundError
 from app.middleware.auth import get_current_user_id, get_user_context, get_pooled_client
 from app.database import get_supabase_client
 from app.dependencies import get_session_service, get_set_service
@@ -235,7 +236,7 @@ async def update_session(
             session_data
         )
         return updated_session
-    except SessionNotFoundError as e:
+    except (SessionNotFoundError, TemplateNotFoundError) as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(e)

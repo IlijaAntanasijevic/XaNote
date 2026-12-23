@@ -291,6 +291,9 @@ class TemplateRepository(BaseRepository):
         Set the complete list of exercises for a template, replacing any existing ones.
         Exercises are ordered according to their position in the list.
         
+        The new list is written over the old one in one statement and only then is the 
+        rest of the old one removed, so a failure never leaves the template empty.
+        
         Args:
             template_id: UUID of the template
             exercise_ids: List of exercise UUIDs in the desired order
@@ -301,15 +304,11 @@ class TemplateRepository(BaseRepository):
         Raises:
             Exception: If the database operation fails
         """
-        # First, clear existing exercises
-        self.clear_template_exercises(template_id)
-        
-        # Then, add new exercises in order
         if not exercise_ids:
+            self.clear_template_exercises(template_id)
             return []
         
-        # Prepare batch insert data
-        insert_data = [
+        rows = [
             {
                 "template_id": str(template_id),
                 "exercise_id": str(exercise_id),
@@ -318,10 +317,22 @@ class TemplateRepository(BaseRepository):
             for idx, exercise_id in enumerate(exercise_ids)
         ]
         
-        response = self.client.table("template_exercises").insert(insert_data).execute()
+        response = (
+            self.client.table("template_exercises")
+            .upsert(rows, on_conflict="template_id,order_index")
+            .execute()
+        )
         
         if not response.data:
             raise Exception("Failed to set template exercises")
+        
+        (
+            self.client.table("template_exercises")
+            .delete()
+            .eq("template_id", str(template_id))
+            .gte("order_index", len(exercise_ids))
+            .execute()
+        )
         
         return response.data
     

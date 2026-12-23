@@ -16,8 +16,8 @@ Agent menja status u istom commitu u kom završava celinu.
 | 1 | Brže učitavanje i „Last" iz bilo kog treninga | `fix/workout-loading` | već napravljena | **`v1`** | 2 | u produkciji |
 | 2 | Beleške za trening i vežbu | `feature/workout-notes` | `v3` | `v3` | 1 | u v3 |
 | 3 | Dodavanje i zamena vežbe tokom treninga | `feature/change-exercises` | `v3` | `v3` | 3 | u v3 |
-| 3b | Preskakanje vežbe za taj dan | `feature/skip-exercise` | `v3` | `v3` | 3b | čeka merge |
-| 4 | Čuvanje template-a u Finish | `feature/finish-template` | `v3` | `v3` | 4 | nije početo |
+| 3b | Preskakanje vežbe za taj dan | `feature/skip-exercise` | `v3` | `v3` | 3b | u v3 |
+| 4 | Čuvanje template-a u Finish | `feature/finish-template` | `v3` | `v3` | 4 | čeka merge |
 | 5 | Vreme od poslednje serije | `feature/rest-time` | `v3` | `v3` | 5 | nije početo |
 | Puštanje | Celine 2 do 5 zajedno | `v3` | | **`v1`** | | nije početo |
 | 6 | Uklanjanje starog endpointa | `fix/remove-last-workout-endpoint` | `v1` | **`v1`** | 2, „Naknadno" | nije početo |
@@ -466,3 +466,6 @@ Agent upisuje svaki odgovor korisnika.
 | 23.12.2026. | 3b | Gde stoji `Skip`? | Ispod naziva vežbe, odmah desno od `Set 1`, dalje od ikonice za belešku. Samo dok vežba nema serije |
 | 23.12.2026. | 3b | Šta kad u celom treningu nema nijedne serije? | Finish nudi samo `Discard workout` ili nastavak treninga |
 | 23.12.2026. | 4 | Da li preskočene vežbe ulaze u template? | Da, uvek, i u postojeći i u nov |
+| 23.12.2026. | 4 | Koji naziv trening nosi u istoriji kad se sačuva kao nov template? | Naziv novog. Trening se posle čuvanja prevezuje na nov template (plan je predlagao stari) |
+| 23.12.2026. | 4 | Da li rizik od praznog template-a rešiti sada? | Da, na serveru. Nov spisak se upisuje preko starog, pa se tek onda uklanja višak |
+| 23.12.2026. | 4 | Kako izgleda Finish kad se vežbe razlikuju? | Jedno dugme `Save to a template`, koje otvara izbor između postojećeg i novog |
