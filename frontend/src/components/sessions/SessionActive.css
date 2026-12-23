@@ -72,6 +72,27 @@
   resize: vertical;
 }
 
+/* Fields in a dialog, which has the color fields have elsewhere */
+.modal-content .form-group .field,
+.modal-content .picker-search {
+  background-color: var(--bg);
+}
+
+.modal-content .picker-search {
+  margin: 0;
+}
+
+/* A fixed height, so the search field stays in place while the list gets shorter */
+.picker-results {
+  height: 36svh;
+  margin-top: 8px;
+  overflow-y: auto;
+}
+
+.workout-exercises .add-exercise {
+  width: 100%;
+}
+
 .stepper {
   display: grid;
   grid-template-columns: 60px minmax(0, 1fr) 60px;

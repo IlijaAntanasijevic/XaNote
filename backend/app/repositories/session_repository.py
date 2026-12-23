@@ -3,7 +3,7 @@ Session repository for managing workout session data.
 """
 from datetime import datetime, timezone
 from typing import List, Optional, Dict, Any
-from uuid import UUID
+from uuid import UUID, uuid4
 from supabase import Client
 
 from app.repositories.base import BaseRepository
@@ -190,6 +190,42 @@ class SessionRepository(BaseRepository):
         )
         
         return response.data[0] if response.data else None
+    
+    def insert_session_exercise(
+        self, 
+        session_id: UUID, 
+        exercise_id: UUID, 
+        order_index: int, 
+        following: List[Dict[str, Any]]
+    ) -> None:
+        """
+        Insert an exercise into a session and move the ones after it.
+        
+        One statement, so the order is never left half changed. The last exercise moves 
+        first, because two exercises can't have the same order_index even for a moment.
+        
+        Args:
+            session_id: UUID of the session
+            exercise_id: UUID of the exercise to insert
+            order_index: Position of the new exercise
+            following: Ordered session exercises that come after it
+        """
+        moved = [
+            {
+                "id": exercise["id"],
+                "session_id": str(session_id),
+                "exercise_id": exercise["exercise_id"],
+                "order_index": exercise["order_index"] + 1
+            }
+            for exercise in reversed(following)
+        ]
+        new = {
+            "id": str(uuid4()),
+            "session_id": str(session_id),
+            "exercise_id": str(exercise_id),
+            "order_index": order_index
+        }
+        self.client.table("session_exercises").upsert([*moved, new]).execute()
     
     def complete_session(
         self, 

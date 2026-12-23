@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import sessionService from '../../services/sessionService'
 import { suggestSet } from '../../utils/suggestSet'
 import { formatSets } from '../../utils/formatters'
+import ExercisePicker from './ExercisePicker'
 import NoteButton from './NoteButton'
 import NumberStepper from './NumberStepper'
 import './SessionActive.css'
@@ -29,19 +30,18 @@ const ElapsedTime = ({ startedAt }) => {
   return <span className="muted">{formatElapsed(startedAt)}</span>
 }
 
-const SessionActive = ({ session, onSessionEnded }) => {
-  const exercises = session.exercises || []
+// The API returns exercise_sets without a guaranteed order
+const orderedSets = (exercise) =>
+  [...(exercise.exercise_sets || [])].sort((a, b) => a.set_number - b.set_number)
 
-  // The API returns exercise_sets without a guaranteed order
+const SessionActive = ({ session, onSessionEnded }) => {
+  const [exercises, setExercises] = useState(session.exercises || [])
   const [setsByExercise, setSetsByExercise] = useState(() =>
-    Object.fromEntries(exercises.map(e => [
-      e.id,
-      [...(e.exercise_sets || [])].sort((a, b) => a.set_number - b.set_number),
-    ]))
+    Object.fromEntries(exercises.map(e => [e.id, orderedSets(e)]))
   )
   // Reopening a workout continues at the last exercise that has a set
-  const [currentIndex, setCurrentIndex] = useState(() =>
-    Math.max(0, exercises.findLastIndex(e => e.exercise_sets?.length > 0))
+  const [currentId, setCurrentId] = useState(() =>
+    exercises[exercises.findLastIndex(e => e.exercise_sets?.length > 0)]?.id
   )
   const [draft, setDraft] = useState({}) // Only what the user changed; the rest is suggested
   const [editingSet, setEditingSet] = useState(null)
@@ -51,9 +51,11 @@ const SessionActive = ({ session, onSessionEnded }) => {
   const [saving, setSaving] = useState(false)
   const [dialog, setDialog] = useState(null) // null, 'finish' or 'discard'
   const [ending, setEnding] = useState(false)
+  const [picker, setPicker] = useState(null) // null, 'add' or 'replace'
 
   const exerciseName = (exercise) => exercise.exercises?.name || exercise.exercise?.name || 'Exercise'
 
+  const currentIndex = Math.max(0, exercises.findIndex(e => e.id === currentId))
   const current = exercises[currentIndex]
   const next = exercises[currentIndex + 1]
   const sets = current ? setsByExercise[current.id] : []
@@ -76,8 +78,8 @@ const SessionActive = ({ session, onSessionEnded }) => {
     setEditingSet(null)
   }
 
-  const goToExercise = (index) => {
-    setCurrentIndex(index)
+  const goToExercise = (exercise) => {
+    setCurrentId(exercise.id)
     resetEntry()
     window.scrollTo(0, 0)
   }
@@ -131,6 +133,24 @@ const SessionActive = ({ session, onSessionEnded }) => {
       ? await sessionService.update(id, data)
       : await sessionService.updateExercise(session.id, id, data)
     setNotes(prev => ({ ...prev, [id]: saved.notes }))
+  }
+
+  // Only the one exercise changes, the sets of the others are not touched
+  const addExercise = async (exerciseId, afterId) => {
+    const added = await sessionService.addExercise(session.id, { exercise_id: exerciseId, after_id: afterId })
+    setSetsByExercise(prev => ({ ...prev, [added.id]: orderedSets(added) }))
+    setNotes(prev => ({ ...prev, [added.id]: added.notes }))
+    setExercises(prev => {
+      const index = prev.findIndex(e => e.id === afterId) + 1
+      return [...prev.slice(0, index), added, ...prev.slice(index)]
+    })
+  }
+
+  const replaceExercise = async (exerciseId) => {
+    const replaced = await sessionService.updateExercise(session.id, current.id, { exercise_id: exerciseId })
+    setNotes(prev => ({ ...prev, [replaced.id]: replaced.notes }))
+    setExercises(prev => prev.map(e => e.id === replaced.id ? replaced : e))
+    resetEntry()
   }
 
   const endSession = async (request) => {
@@ -220,7 +240,7 @@ const SessionActive = ({ session, onSessionEnded }) => {
 
           <div className="set-actions">
             {exerciseDone && (
-              <button type="button" className="btn btn-primary" onClick={() => goToExercise(currentIndex + 1)}>
+              <button type="button" className="btn btn-primary" onClick={() => goToExercise(next)}>
                 Next: {exerciseName(next)}
               </button>
             )}
@@ -240,6 +260,11 @@ const SessionActive = ({ session, onSessionEnded }) => {
                 </button>
               </>
             )}
+            {sets.length === 0 && (
+              <button type="button" className="btn btn-text" onClick={() => setPicker('replace')} disabled={saving}>
+                Replace exercise
+              </button>
+            )}
           </div>
         </form>
       ) : (
@@ -251,7 +276,7 @@ const SessionActive = ({ session, onSessionEnded }) => {
           <li key={exercise.id}>
             <button
               className="list-row"
-              onClick={() => goToExercise(index)}
+              onClick={() => goToExercise(exercise)}
               aria-current={index === currentIndex ? 'step' : undefined}
             >
               <span>{exerciseName(exercise)}</span>
@@ -259,7 +284,23 @@ const SessionActive = ({ session, onSessionEnded }) => {
             </button>
           </li>
         ))}
+        <li>
+          <button className="btn btn-text add-exercise" onClick={() => setPicker('add')} disabled={saving}>
+            + Add exercise
+          </button>
+        </li>
       </ul>
+
+      {picker && (
+        <ExercisePicker
+          title={picker === 'add' ? 'Add exercise' : `Replace ${exerciseName(current)}`}
+          usedIds={exercises.map(e => e.exercise_id)}
+          places={picker === 'add' ? exercises.map(e => ({ id: e.id, name: exerciseName(e) })) : []}
+          defaultPlace={current?.id}
+          onPick={picker === 'add' ? addExercise : replaceExercise}
+          onClose={() => setPicker(null)}
+        />
+      )}
 
       {dialog && (
         <div className="modal-overlay" onClick={() => !ending && setDialog(null)}>

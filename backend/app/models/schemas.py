@@ -7,7 +7,8 @@ from enum import Enum
 from typing import Optional
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+from pydantic_core import PydanticCustomError
 
 
 class SessionStatus(str, Enum):
@@ -210,7 +211,21 @@ class SessionExerciseUpdate(BaseModel):
 
 class SessionExerciseEdit(BaseModel):
     """What the user can change on an exercise in a session."""
-    notes: str = Field(..., max_length=1000, description="Empty text removes the note")
+    notes: Optional[str] = Field(None, max_length=1000, description="Empty text removes the note")
+    exercise_id: Optional[UUID] = Field(None, description="Exercise to replace this one with")
+
+    @model_validator(mode='after')
+    def validate_not_empty(self) -> 'SessionExerciseEdit':
+        """Validate that there is something to change."""
+        if self.notes is None and self.exercise_id is None:
+            raise PydanticCustomError("nothing_to_change", "Send a note or an exercise")
+        return self
+
+
+class SessionExerciseAdd(BaseModel):
+    """Exercise to add to a session that is under way."""
+    exercise_id: UUID
+    after_id: Optional[UUID] = Field(None, description="Session exercise it goes after, the last one when missing")
 
 
 class SessionExercise(SessionExerciseBase):

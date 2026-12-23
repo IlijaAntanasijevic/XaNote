@@ -14,8 +14,8 @@ Agent menja status u istom commitu u kom završava celinu.
 |---|---|---|---|---|---|---|
 | 0 | Dokumenti u repou | `v3` | `v1` | | 0 | završeno |
 | 1 | Brže učitavanje i „Last" iz bilo kog treninga | `fix/workout-loading` | već napravljena | **`v1`** | 2 | u produkciji |
-| 2 | Beleške za trening i vežbu | `feature/workout-notes` | `v3` | `v3` | 1 | čeka merge |
-| 3 | Dodavanje i zamena vežbe tokom treninga | `feature/change-exercises` | `v3` | `v3` | 3 | nije početo |
+| 2 | Beleške za trening i vežbu | `feature/workout-notes` | `v3` | `v3` | 1 | u v3 |
+| 3 | Dodavanje i zamena vežbe tokom treninga | `feature/change-exercises` | `v3` | `v3` | 3 | čeka merge |
 | 4 | Čuvanje template-a u Finish | `feature/finish-template` | `v3` | `v3` | 4 | nije početo |
 | 5 | Vreme od poslednje serije | `feature/rest-time` | `v3` | `v3` | 5 | nije početo |
 | Puštanje | Celine 2 do 5 zajedno | `v3` | | **`v1`** | | nije početo |
@@ -419,3 +419,7 @@ Agent upisuje svaki odgovor korisnika.
 | 23.12.2026. | 2 | Ko dodaje kolone `notes` u bazu? | Agent, posle potvrde. Dodate su 23.12.2026. |
 | 23.12.2026. | 2 | Kako se u listi označava otvorena vežba? | Beli okvir, bez teksta. Zaseban commit na grani celine 2 |
 | 23.12.2026. | 2 do 5 | Na čemu se radi ručna provera od celine 2? | Na probnoj bazi u Dockeru, napravljenoj iz `supabase/migrations`, sa izmišljenim podacima. Prijava i prava baza nisu potrebne |
+| 23.12.2026. | 3 | Gde ide vežba dodata tokom treninga? | Korisnik bira posle koje vežbe, u polju `Add after` u prozoru za dodavanje. Unapred je izabrana trenutna vežba |
+| 23.12.2026. | 3 | Šta se otvara posle dodavanja? | Ostaje trenutna vežba |
+| 23.12.2026. | 3 | Šta biva sa beleškom kad se vežba zameni? | Briše se |
+| 23.12.2026. | 3 | Gde stoji dugme za zamenu? | Tekst `Replace exercise` ispod `Log set`, samo dok vežba nema serije |

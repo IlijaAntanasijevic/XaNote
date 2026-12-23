@@ -36,7 +36,18 @@ const sessionService = {
   },
 
   /**
-   * Update the note of an exercise in a session
+   * Add an exercise to the active session
+   * @param {string} sessionId - Session ID
+   * @param {object} exerciseData - exercise_id, and after_id of the exercise in the session it goes after
+   * @returns {Promise} Session exercise with its sets and last sets
+   */
+  addExercise: async (sessionId, exerciseData) => {
+    const response = await apiClient.post(`/api/sessions/${sessionId}/exercises`, exerciseData)
+    return response.data
+  },
+
+  /**
+   * Update the note of an exercise in a session, or replace it with the one in exercise_id
    * @param {string} sessionId - Session ID
    * @param {string} sessionExerciseId - ID of the exercise in that session
    * @param {object} exerciseData - Updated data

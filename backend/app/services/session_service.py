@@ -10,7 +10,9 @@ from supabase import Client
 from app.repositories.session_repository import SessionRepository
 from app.database import get_supabase_client
 from app.repositories.template_repository import TemplateRepository
-from app.models.schemas import SessionExerciseEdit, WorkoutSessionCreate, WorkoutSessionUpdate
+from app.repositories.exercise_repository import ExerciseRepository
+from app.models.schemas import SessionExerciseAdd, SessionExerciseEdit, WorkoutSessionCreate, WorkoutSessionUpdate
+from app.services.exercise_service import ExerciseNotFoundError
 from app.services.progression_service import ProgressionService
 from app.services.set_service import SessionExerciseNotFoundError
 
@@ -29,6 +31,11 @@ class ActiveSessionExistsError(Exception):
 
 class SessionNotActiveError(Exception):
     """Exception raised when trying to perform an action on a non-active session."""
+    pass
+
+
+class SessionExerciseConflictError(Exception):
+    """Exception raised when an exercise in a session can't be replaced."""
     pass
 
 
@@ -56,6 +63,7 @@ class SessionService:
             client = get_supabase_client(access_token)
         self.session_repository = SessionRepository(client)
         self.template_repository = TemplateRepository(client)
+        self.exercise_repository = ExerciseRepository(client)
         self.progression_service = ProgressionService(client)
         self.client = client
     
@@ -244,6 +252,53 @@ class SessionService:
         
         return updated_session
     
+    async def add_session_exercise(
+        self, 
+        session_id: UUID, 
+        user_id: UUID, 
+        exercise_data: SessionExerciseAdd
+    ) -> Dict[str, Any]:
+        """
+        Add an exercise to the active session.
+        
+        An exercise that is already in the session is returned as it is, so a retry 
+        after a lost connection does not add it twice.
+        
+        Args:
+            session_id: UUID of the session
+            user_id: UUID of the user (for data isolation)
+            exercise_data: Exercise to add and its place
+            
+        Returns:
+            Dict containing the session exercise, in the same shape as in get_active_session
+            
+        Raises:
+            SessionNotFoundError: If the session is not found
+            SessionNotActiveError: If the session is not active
+            ExerciseNotFoundError: If the exercise is not the user's
+            SessionExerciseNotFoundError: If the exercise it goes after is not in that session
+        """
+        exercises = self._get_active_exercises(session_id, user_id)
+        exercise_id = str(exercise_data.exercise_id)
+        
+        if not any(e["exercise_id"] == exercise_id for e in exercises):
+            self._check_exercise_owner(exercise_data.exercise_id, user_id)
+            
+            position = len(exercises)
+            if exercise_data.after_id:
+                after = self._find_session_exercise(exercises, exercise_data.after_id)
+                position = exercises.index(after) + 1
+            
+            self.session_repository.insert_session_exercise(
+                session_id, 
+                exercise_data.exercise_id, 
+                exercises[position - 1]["order_index"] + 1 if exercises else 0, 
+                exercises[position:]
+            )
+        
+        session = await self.get_active_session(user_id)
+        return next(e for e in session["exercises"] if e["exercise_id"] == exercise_id)
+    
     async def update_session_exercise(
         self, 
         session_id: UUID, 
@@ -252,7 +307,9 @@ class SessionService:
         exercise_data: SessionExerciseEdit
     ) -> Dict[str, Any]:
         """
-        Update the note of an exercise in a session.
+        Update the note of an exercise in a session, or replace it with another exercise.
+        
+        Only an exercise without sets can be replaced. Its note is removed.
         
         Args:
             session_id: UUID of the session
@@ -261,12 +318,21 @@ class SessionService:
             exercise_data: Session exercise update data
             
         Returns:
-            Dict containing the updated session exercise
+            Dict containing the updated session exercise. A replaced one has the same 
+            shape as in get_active_session.
             
         Raises:
             SessionNotFoundError: If the session is not found
             SessionExerciseNotFoundError: If the exercise is not in that session
+            SessionNotActiveError: If replacing in a session that is not active
+            ExerciseNotFoundError: If the new exercise is not the user's
+            SessionExerciseConflictError: If the exercise has sets, or the new one is already in the session
         """
+        if exercise_data.exercise_id:
+            return await self._replace_session_exercise(
+                session_id, session_exercise_id, user_id, exercise_data
+            )
+        
         if not self.session_repository.session_exists(session_id, user_id):
             raise SessionNotFoundError(f"Session with ID {session_id} not found")
         
@@ -282,6 +348,68 @@ class SessionService:
             )
         
         return updated_exercise
+    
+    async def _replace_session_exercise(
+        self, 
+        session_id: UUID, 
+        session_exercise_id: UUID, 
+        user_id: UUID, 
+        exercise_data: SessionExerciseEdit
+    ) -> Dict[str, Any]:
+        """Put another exercise in the place of one without sets. See update_session_exercise."""
+        exercises = self._get_active_exercises(session_id, user_id)
+        current = self._find_session_exercise(exercises, session_exercise_id)
+        exercise_id = str(exercise_data.exercise_id)
+        
+        # Already replaced when the request is repeated after a lost connection
+        if current["exercise_id"] != exercise_id:
+            if current["exercise_sets"]:
+                raise SessionExerciseConflictError(
+                    "This exercise already has sets. Add a new one instead."
+                )
+            if any(e["exercise_id"] == exercise_id for e in exercises):
+                raise SessionExerciseConflictError("This exercise is already in the workout.")
+            self._check_exercise_owner(exercise_data.exercise_id, user_id)
+            
+            self.session_repository.update_session_exercise(
+                session_id, 
+                session_exercise_id, 
+                {"exercise_id": exercise_id, "notes": (exercise_data.notes or "").strip() or None}
+            )
+        
+        session = await self.get_active_session(user_id)
+        return self._find_session_exercise(session["exercises"], session_exercise_id)
+    
+    def _get_active_exercises(self, session_id: UUID, user_id: UUID) -> List[Dict[str, Any]]:
+        """Get the ordered exercises of a session, which must be the user's active one."""
+        session = self.session_repository.get_active_session_with_exercises(user_id)
+        
+        if session and session["id"] == str(session_id):
+            return session["exercises"]
+        
+        if not self.session_repository.session_exists(session_id, user_id):
+            raise SessionNotFoundError(f"Session with ID {session_id} not found")
+        
+        raise SessionNotActiveError("This workout has ended, its exercises can't be changed.")
+    
+    def _find_session_exercise(
+        self, 
+        exercises: List[Dict[str, Any]], 
+        session_exercise_id: UUID
+    ) -> Dict[str, Any]:
+        """Find an exercise of a session by its ID in that session."""
+        for exercise in exercises:
+            if exercise["id"] == str(session_exercise_id):
+                return exercise
+        
+        raise SessionExerciseNotFoundError(
+            f"Session exercise with ID {session_exercise_id} not found"
+        )
+    
+    def _check_exercise_owner(self, exercise_id: UUID, user_id: UUID) -> None:
+        """The database only checks who owns the session, not who owns the exercise."""
+        if not self.exercise_repository.exercise_exists(exercise_id, user_id):
+            raise ExerciseNotFoundError(f"Exercise with ID {exercise_id} not found")
     
     async def complete_session(
         self, 
