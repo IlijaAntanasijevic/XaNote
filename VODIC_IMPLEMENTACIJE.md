@@ -18,8 +18,8 @@ Agent menja status u istom commitu u kom završava celinu.
 | 3 | Dodavanje i zamena vežbe tokom treninga | `feature/change-exercises` | `v3` | `v3` | 3 | u v3 |
 | 3b | Preskakanje vežbe za taj dan | `feature/skip-exercise` | `v3` | `v3` | 3b | u v3 |
 | 4 | Čuvanje template-a u Finish | `feature/finish-template` | `v3` | `v3` | 4 | u v3 |
-| 5 | Vreme od poslednje serije | `feature/rest-time` | `v3` | `v3` | 5 | čeka merge |
-| Puštanje | Celine 2 do 5 zajedno | `v3` | | **`v1`** | | nije početo |
+| 5 | Vreme od poslednje serije | `feature/rest-time` | `v3` | `v3` | 5 | u v3 |
+| Puštanje | Celine 2 do 5 zajedno | `v3` | | **`v1`** | | čeka merge |
 | 6 | Uklanjanje starog endpointa | `fix/remove-last-workout-endpoint` | `v1` | **`v1`** | 2, „Naknadno" | nije početo |
 
 Statusi: `nije početo`, `u toku`, `čeka merge`, `u v3`, `u produkciji`, `završeno`, `blokirano: <razlog>`.
