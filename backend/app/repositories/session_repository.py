@@ -23,7 +23,7 @@ class SessionRepository(BaseRepository):
     # Nested select, so the session, its exercises and sets come in one query
     SESSION_WITH_EXERCISES = (
         "*, workout_templates(name, template_exercises(exercise_id, order_index)), session_exercises(*, exercises(id, name), "
-        "exercise_sets(id, set_number, weight, reps, session_exercise_id))"
+        "exercise_sets(id, set_number, weight, reps, session_exercise_id, created_at))"
     )
     
     def __init__(self, client: Optional[Client] = None):

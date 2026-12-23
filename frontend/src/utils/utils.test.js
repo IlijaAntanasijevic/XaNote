@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { sameExercises } from './sameExercises.js'
 import { suggestSet } from './suggestSet.js'
-import { formatSets, noSetsLabel } from './formatters.js'
+import { formatElapsed, formatSets, noSetsLabel } from './formatters.js'
 
 const last = [
   { weight: 80, reps: 8 },
@@ -39,6 +39,13 @@ test('formatSets writes a repeated weight once', () => {
 test('an exercise without sets is skipped only in workouts since skipping exists', () => {
   assert.equal(noSetsLabel('2026-12-22T18:00:00+00:00'), 'No sets')
   assert.equal(noSetsLabel('2026-12-24T18:00:00+00:00'), 'Skipped')
+})
+
+test('formatElapsed adds hours only after an hour and never goes below zero', () => {
+  const ago = (seconds) => new Date(Date.now() - seconds * 1000).toISOString()
+  assert.equal(formatElapsed(ago(92)), '1:32')
+  assert.equal(formatElapsed(ago(3735)), '1:02:15')
+  assert.equal(formatElapsed(ago(-30)), '0:00') // The phone's clock is behind the server's
 })
 
 test('sameExercises sees an added, removed, replaced and moved exercise', () => {

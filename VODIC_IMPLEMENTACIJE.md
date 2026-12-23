@@ -17,8 +17,8 @@ Agent menja status u istom commitu u kom završava celinu.
 | 2 | Beleške za trening i vežbu | `feature/workout-notes` | `v3` | `v3` | 1 | u v3 |
 | 3 | Dodavanje i zamena vežbe tokom treninga | `feature/change-exercises` | `v3` | `v3` | 3 | u v3 |
 | 3b | Preskakanje vežbe za taj dan | `feature/skip-exercise` | `v3` | `v3` | 3b | u v3 |
-| 4 | Čuvanje template-a u Finish | `feature/finish-template` | `v3` | `v3` | 4 | čeka merge |
-| 5 | Vreme od poslednje serije | `feature/rest-time` | `v3` | `v3` | 5 | nije početo |
+| 4 | Čuvanje template-a u Finish | `feature/finish-template` | `v3` | `v3` | 4 | u v3 |
+| 5 | Vreme od poslednje serije | `feature/rest-time` | `v3` | `v3` | 5 | čeka merge |
 | Puštanje | Celine 2 do 5 zajedno | `v3` | | **`v1`** | | nije početo |
 | 6 | Uklanjanje starog endpointa | `fix/remove-last-workout-endpoint` | `v1` | **`v1`** | 2, „Naknadno" | nije početo |
 
@@ -303,13 +303,14 @@ Samo FE. Baza i server se ne menjaju. Tabela posledica je u planu, faza 3b, i on
 ## Celina 5: vreme od poslednje serije
 
 - **Branch:** `feature/rest-time`
-- **Commit:** `Show the time since the last set`
+- **Commit:** `Show a rest screen after each set`
 
 **Problem.** Korisnik ne vidi koliko dugo odmara između serija.
 
 **Šta se radi**
 
-- Pored trajanja treninga prikazuje se vreme od poslednje unete serije u celom treningu.
+- Posle svakog `Log set` otvara se pauza preko celog ekrana: vreme od poslednje unete serije u celom treningu i sledeća vežba, serija, kilaža i ponavljanja.
+- `Start set N` završava pauzu i vraća formu. `Hide` samo sklanja ekran, a dodir na `Rest 1:32` pored broja serije ga vraća.
 
 **Mora da važi**
 
@@ -319,7 +320,7 @@ Samo FE. Baza i server se ne menjaju. Tabela posledica je u planu, faza 3b, i on
 
 **Pitaj pre početka**
 
-- Tekst i mesto. Predlog iz plana je „rest 1:32" pored trajanja.
+- Tekst i mesto. Predlog iz plana je bio „rest 1:32" pored trajanja, korisnik je izabrao ceo ekran.
 - Šta posle duge pauze: broji dalje ili se sakrije posle nekog vremena?
 
 **Gotovo je kad** vreme krene posle serije, nastavi posle osvežavanja i ne menja se kad se serija ispravi.
@@ -396,7 +397,7 @@ Agent ovo ne radi umesto tebe. Baza je izuzetak, ako mu potvrdiš tačan SQL.
 **Puštanje `v3`,** jedan trening, ovim redom:
 
 - [ ] Pre merge-a: kolone `notes` postoje u bazi.
-- [ ] Unesi seriju. Vreme odmora krene.
+- [ ] Unesi seriju. Otvori se ekran za pauzu i vreme krene. Probaj `Hide` i `Start set`.
 - [ ] Upiši belešku za trening i za vežbu.
 - [ ] Dodaj vežbu i unesi joj seriju. Zameni neku praznu vežbu.
 - [ ] Jednu vežbu preskoči sa `Skip`.
@@ -469,3 +470,8 @@ Agent upisuje svaki odgovor korisnika.
 | 23.12.2026. | 4 | Koji naziv trening nosi u istoriji kad se sačuva kao nov template? | Naziv novog. Trening se posle čuvanja prevezuje na nov template (plan je predlagao stari) |
 | 23.12.2026. | 4 | Da li rizik od praznog template-a rešiti sada? | Da, na serveru. Nov spisak se upisuje preko starog, pa se tek onda uklanja višak |
 | 23.12.2026. | 4 | Kako izgleda Finish kad se vežbe razlikuju? | Jedno dugme `Save to a template`, koje otvara izbor između postojećeg i novog |
+| 23.12.2026. | 5 | Kako se prikazuje vreme od poslednje serije? | Preko celog ekrana posle svakog `Log set`, istim fontom kao u formi, uz sledeću vežbu, seriju, kilažu i ponavljanja |
+| 23.12.2026. | 5 | Kako se izlazi iz pauze? | `Start set N` je završava. `Hide` je samo sklanja, a vraća se dodirom na `Rest 1:32` pored broja serije |
+| 23.12.2026. | 5 | Šta posle duge pauze? | Broji dalje |
+| 23.12.2026. | 5 | Šta pauza nudi kad je urađeno serija koliko i prošli put? | Sledeću vežbu, `Start Squat`. Još jedna serija iste vežbe ide preko `Hide` |
+| 23.12.2026. | 5 | Šta kad se strana osveži usred pauze? | Ponovo se otvori sa tačnim vremenom. Sakrivena ili završena pauza ostaje takva |

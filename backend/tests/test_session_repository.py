@@ -513,6 +513,8 @@ class TestSessionRepository:
         assert result["template_exercise_ids"] == ["ex-1", "ex-2"]
         assert [e["id"] for e in result["exercises"]] == ["se-1", "se-2"]
         session.request.assert_called_once()
+        # Rest time continues from the newest set after a reload
+        assert "session_exercise_id, created_at)" in session.request.call_args.kwargs["params"]["select"]
     
     def test_get_active_session_with_exercises_none(self):
         """Test that None is returned when there is no active session."""
