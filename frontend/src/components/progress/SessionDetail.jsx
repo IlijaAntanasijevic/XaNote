@@ -72,6 +72,7 @@ const SessionDetail = () => {
       <p className="muted">
         {formatDate(session.started_at)}, {formatDuration(duration)}
       </p>
+      {session.notes && <p className="note">{session.notes}</p>}
 
       {session.exercises?.length > 0 ? (
         <ul className="list section-title">
@@ -83,6 +84,7 @@ const SessionDetail = () => {
                 {exercise.exercise_sets?.length > 0
                   ? formatSets(exercise.exercise_sets)
                   : <span className="muted">No sets</span>}
+                {exercise.notes && <span className="note">{exercise.notes}</span>}
               </span>
             </li>
           ))}

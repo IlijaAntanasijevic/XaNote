@@ -13,8 +13,8 @@ Agent menja status u istom commitu u kom završava celinu.
 | Celina | Šta donosi | Branch | Kreće od | Spaja se u | Faza u planu | Status |
 |---|---|---|---|---|---|---|
 | 0 | Dokumenti u repou | `v3` | `v1` | | 0 | završeno |
-| 1 | Brže učitavanje i „Last" iz bilo kog treninga | `fix/workout-loading` | već napravljena | **`v1`** | 2 | čeka merge |
-| 2 | Beleške za trening i vežbu | `feature/workout-notes` | `v3` | `v3` | 1 | nije početo |
+| 1 | Brže učitavanje i „Last" iz bilo kog treninga | `fix/workout-loading` | već napravljena | **`v1`** | 2 | u produkciji |
+| 2 | Beleške za trening i vežbu | `feature/workout-notes` | `v3` | `v3` | 1 | čeka merge |
 | 3 | Dodavanje i zamena vežbe tokom treninga | `feature/change-exercises` | `v3` | `v3` | 3 | nije početo |
 | 4 | Čuvanje template-a u Finish | `feature/finish-template` | `v3` | `v3` | 4 | nije početo |
 | 5 | Vreme od poslednje serije | `feature/rest-time` | `v3` | `v3` | 5 | nije početo |
@@ -413,3 +413,9 @@ Agent upisuje svaki odgovor korisnika.
 | 23.12.2026. | 1 | Šta sa testovima i lint greškama koji su padali i ranije? | Popraviti zasebno, na posebnoj grani, ne u celini 1 |
 | 23.12.2026. | 1 | Šta piše u redu „Last" kad prošle serije ne mogu da se učitaju? | Kratka poruka: „Couldn't load last sets" |
 | 23.12.2026. | 1 | Na čemu se radi ručna provera? | Na korisnikovom nalogu u pravoj bazi, sa probnim podacima čiji naziv počinje sa „TEST". Google prijava lokalno radi samo na `http://localhost:5174/` |
+| 23.12.2026. | 1 | Kada je celina 1 puštena u produkciju? | 23.12.2026, zajedno sa popravkom starih testova i lint grešaka |
+| 23.12.2026. | 2 | Gde stoje ikonice za beleške? | Za trening pored `Finish`, za vežbu desno od njenog naziva. Prazna je siva i iscrtana, popunjena bela kad beleška postoji |
+| 23.12.2026. | 2 | Koliko je dugačka beleška? | Najviše 1000 znakova |
+| 23.12.2026. | 2 | Ko dodaje kolone `notes` u bazu? | Agent, posle potvrde. Dodate su 23.12.2026. |
+| 23.12.2026. | 2 | Kako se u listi označava otvorena vežba? | Beli okvir, bez teksta. Zaseban commit na grani celine 2 |
+| 23.12.2026. | 2 do 5 | Na čemu se radi ručna provera od celine 2? | Na probnoj bazi u Dockeru, napravljenoj iz `supabase/migrations`, sa izmišljenim podacima. Prijava i prava baza nisu potrebne |

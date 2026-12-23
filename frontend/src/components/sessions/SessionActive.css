@@ -16,6 +16,62 @@
   font-size: 17px;
 }
 
+.workout-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.exercise-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.note-button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  color: var(--text-muted);
+}
+
+/* The icon lines up with the name and the edge of the screen, the tap area reaches past them */
+.exercise-title .note-button {
+  margin: -7px -11px -7px 0;
+}
+
+.note-button svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.note-button.has-note {
+  color: var(--text);
+}
+
+.has-note svg {
+  fill: currentColor;
+}
+
+.has-note .lines {
+  stroke: var(--bg);
+}
+
+.field.note-field {
+  height: 160px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: var(--bg);
+  resize: vertical;
+}
+
 .stepper {
   display: grid;
   grid-template-columns: 60px minmax(0, 1fr) 60px;

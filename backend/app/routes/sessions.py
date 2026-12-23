@@ -6,7 +6,7 @@ from typing import List, Dict, Optional, Tuple
 from uuid import UUID
 import logging
 
-from app.models.schemas import WorkoutSessionCreate, WorkoutSessionUpdate, WorkoutSession
+from app.models.schemas import SessionExerciseEdit, WorkoutSessionCreate, WorkoutSessionUpdate, WorkoutSession
 from app.services.session_service import (
     SessionService, 
     SessionNotFoundError, 
@@ -242,6 +242,58 @@ async def update_session(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Failed to update session. Please try again."
+        )
+
+
+@router.put("/{session_id}/exercises/{session_exercise_id}", response_model=Dict)
+async def update_session_exercise(
+    session_id: UUID,
+    session_exercise_id: UUID,
+    exercise_data: SessionExerciseEdit,
+    user_context: Tuple[str, str] = Depends(get_user_context)
+) -> Dict:
+    """
+    Update the note of an exercise in a workout session.
+    
+    Args:
+        session_id: UUID of the session
+        session_exercise_id: UUID of the exercise in that session
+        exercise_data: Session exercise update data
+        user_context: Tuple of (user_id, access_token) from dependency
+        
+    Returns:
+        Dict containing the updated session exercise
+        
+    Raises:
+        HTTPException 404: If the session or the exercise in it is not found
+        HTTPException 500: If update fails
+    """
+    user_id, access_token = user_context
+    
+    try:
+        # Create authenticated client for this request
+        authenticated_client = get_supabase_client(access_token)
+        
+        # Create a temporary service instance with the authenticated client
+        from app.services.session_service import SessionService
+        temp_service = SessionService(client=authenticated_client)
+        
+        return await temp_service.update_session_exercise(
+            session_id, 
+            session_exercise_id, 
+            UUID(user_id), 
+            exercise_data
+        )
+    except (SessionNotFoundError, SessionExerciseNotFoundError) as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e)
+        )
+    except Exception as e:
+        logger.error(f"Failed to update session exercise {session_exercise_id}: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to update exercise. Please try again."
         )
 
 

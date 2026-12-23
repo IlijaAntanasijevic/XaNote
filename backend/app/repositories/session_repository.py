@@ -164,6 +164,33 @@ class SessionRepository(BaseRepository):
         
         return self.update(session_id, data, user_id)
     
+    def update_session_exercise(
+        self, 
+        session_id: UUID, 
+        session_exercise_id: UUID, 
+        data: Dict[str, Any]
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Update an exercise in a session.
+        
+        Args:
+            session_id: UUID of the session the exercise must belong to
+            session_exercise_id: UUID of the session exercise to update
+            data: Fields to update
+            
+        Returns:
+            Dict containing the updated session exercise, or None if not found
+        """
+        response = (
+            self.client.table("session_exercises")
+            .update(data)
+            .eq("id", str(session_exercise_id))
+            .eq("session_id", str(session_id))
+            .execute()
+        )
+        
+        return response.data[0] if response.data else None
+    
     def complete_session(
         self, 
         session_id: UUID, 

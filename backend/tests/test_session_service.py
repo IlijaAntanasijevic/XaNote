@@ -11,7 +11,8 @@ from app.services.session_service import (
     ActiveSessionExistsError,
     SessionNotActiveError
 )
-from app.models.schemas import WorkoutSessionCreate, WorkoutSessionUpdate, SessionStatus
+from app.models.schemas import SessionExerciseEdit, WorkoutSessionCreate, WorkoutSessionUpdate, SessionStatus
+from app.services.set_service import SessionExerciseNotFoundError
 
 
 class TestSessionService:
@@ -331,3 +332,64 @@ class TestSessionService:
         result = await service.get_active_session(user_id)
         
         assert result is None
+    
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("sent, stored", [("  Slept badly\n", "Slept badly"), ("", None), ("  ", None)])
+    async def test_update_session_note(self, sent, stored):
+        """Test that a workout note is saved and that an empty one is removed."""
+        user_id, session_id = uuid4(), uuid4()
+        service = SessionService()
+        service.session_repository = Mock()
+        
+        await service.update_session(session_id, user_id, WorkoutSessionUpdate(notes=sent))
+        
+        service.session_repository.update.assert_called_once_with(session_id, {"notes": stored}, user_id)
+        service.session_repository.update_session_status.assert_not_called()
+    
+    @pytest.mark.asyncio
+    async def test_update_session_without_note_keeps_it(self):
+        """Test that a status change does not touch the note."""
+        service = SessionService()
+        service.session_repository = Mock()
+        
+        await service.update_session(uuid4(), uuid4(), WorkoutSessionUpdate(status=SessionStatus.COMPLETED))
+        
+        service.session_repository.update.assert_not_called()
+    
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("sent, stored", [("Seat 4", "Seat 4"), ("", None)])
+    async def test_update_session_exercise_note(self, sent, stored):
+        """Test that an exercise note is saved and that an empty one is removed."""
+        session_id, session_exercise_id = uuid4(), uuid4()
+        service = SessionService()
+        service.session_repository = Mock()
+        
+        await service.update_session_exercise(
+            session_id, session_exercise_id, uuid4(), SessionExerciseEdit(notes=sent)
+        )
+        
+        service.session_repository.update_session_exercise.assert_called_once_with(
+            session_id, session_exercise_id, {"notes": stored}
+        )
+    
+    @pytest.mark.asyncio
+    async def test_update_exercise_in_session_of_another_user(self):
+        """Test that nothing is written when the session is not the user's."""
+        service = SessionService()
+        service.session_repository = Mock()
+        service.session_repository.session_exists.return_value = False
+        
+        with pytest.raises(SessionNotFoundError):
+            await service.update_session_exercise(uuid4(), uuid4(), uuid4(), SessionExerciseEdit(notes="x"))
+        
+        service.session_repository.update_session_exercise.assert_not_called()
+    
+    @pytest.mark.asyncio
+    async def test_update_exercise_from_another_session(self):
+        """Test that an exercise that is not in the session is reported as not found."""
+        service = SessionService()
+        service.session_repository = Mock()
+        service.session_repository.update_session_exercise.return_value = None
+        
+        with pytest.raises(SessionExerciseNotFoundError):
+            await service.update_session_exercise(uuid4(), uuid4(), uuid4(), SessionExerciseEdit(notes="x"))

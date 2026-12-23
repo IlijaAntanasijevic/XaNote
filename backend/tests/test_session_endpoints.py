@@ -295,6 +295,32 @@ class TestSessionEndpoints:
                 data = response.json()
                 assert "not found" in data["detail"]
 
+    def test_update_session_exercise(self, client, mock_user_context, session_id):
+        """Test PUT /api/sessions/{id}/exercises/{id} - note saved, and 404 when not found."""
+        from app.services.set_service import SessionExerciseNotFoundError
+        
+        url = f"/api/sessions/{session_id}/exercises/{uuid4()}"
+        with patch('app.services.session_service.SessionService') as MockSessionService:
+            mock_service_instance = AsyncMock()
+            MockSessionService.return_value = mock_service_instance
+            mock_service_instance.update_session_exercise.side_effect = [
+                {"notes": "Seat 4"},
+                SessionExerciseNotFoundError("Session exercise not found")
+            ]
+            
+            with self._create_mock_context(mock_user_context):
+                response = client.put(url, json={"notes": "Seat 4"})
+                assert response.status_code == 200
+                assert response.json()["notes"] == "Seat 4"
+                
+                assert client.put(url, json={"notes": "Seat 4"}).status_code == 404
+
+    def test_notes_over_1000_characters(self, client, mock_user_context, session_id):
+        """Test that notes that are too long are rejected."""
+        with self._create_mock_context(mock_user_context):
+            for url in (f"/api/sessions/{session_id}", f"/api/sessions/{session_id}/exercises/{uuid4()}"):
+                assert client.put(url, json={"notes": "x" * 1001}).status_code == 422
+
     def test_complete_session_success(self, client, mock_user_context, session_id):
         """Test POST /api/sessions/{id}/complete - successful completion."""
         with patch('app.services.session_service.SessionService') as MockSessionService:

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import sessionService from '../../services/sessionService'
 import { suggestSet } from '../../utils/suggestSet'
 import { formatSets } from '../../utils/formatters'
+import NoteButton from './NoteButton'
 import NumberStepper from './NumberStepper'
 import './SessionActive.css'
 
@@ -44,6 +45,9 @@ const SessionActive = ({ session, onSessionEnded }) => {
   )
   const [draft, setDraft] = useState({}) // Only what the user changed; the rest is suggested
   const [editingSet, setEditingSet] = useState(null)
+  const [notes, setNotes] = useState(() => // By the ID of the workout or of the exercise in it
+    Object.fromEntries([session, ...exercises].map(item => [item.id, item.notes]))
+  )
   const [saving, setSaving] = useState(false)
   const [dialog, setDialog] = useState(null) // null, 'finish' or 'discard'
   const [ending, setEnding] = useState(false)
@@ -121,6 +125,14 @@ const SessionActive = ({ session, onSessionEnded }) => {
     })
   }
 
+  const saveNote = async (id, text) => {
+    const data = { notes: text }
+    const saved = id === session.id
+      ? await sessionService.update(id, data)
+      : await sessionService.updateExercise(session.id, id, data)
+    setNotes(prev => ({ ...prev, [id]: saved.notes }))
+  }
+
   const endSession = async (request) => {
     try {
       setEnding(true)
@@ -141,12 +153,22 @@ const SessionActive = ({ session, onSessionEnded }) => {
           <h2>{session.template_name || 'Workout'}</h2>
           <ElapsedTime startedAt={session.started_at} />
         </div>
-        <button onClick={() => setDialog('finish')} className="btn">Finish</button>
+        <div className="workout-actions">
+          <NoteButton subject="this workout" note={notes[session.id]} onSave={text => saveNote(session.id, text)} />
+          <button onClick={() => setDialog('finish')} className="btn">Finish</button>
+        </div>
       </div>
 
       {current ? (
         <form className="set-form" onSubmit={handleSubmit}>
-          <h1>{exerciseName(current)}</h1>
+          <div className="exercise-title">
+            <h1>{exerciseName(current)}</h1>
+            <NoteButton
+              subject={exerciseName(current)}
+              note={notes[current.id]}
+              onSave={text => saveNote(current.id, text)}
+            />
+          </div>
           <p className="muted">Set {setNumber}</p>
 
           <NumberStepper
