@@ -551,6 +551,18 @@ class TestSessionRepository:
         assert params["session_exercises.limit"] == "1"
         assert not any("template" in value for value in params.values())
     
+    def test_update_session_exercise(self):
+        """Test that only the exercise in the given session is updated."""
+        repo, session = self._repo_with_rows([{"id": "se-1", "notes": "Seat 4"}])
+        session_id, session_exercise_id = uuid4(), uuid4()
+        
+        result = repo.update_session_exercise(session_id, session_exercise_id, {"notes": "Seat 4"})
+        
+        assert result["notes"] == "Seat 4"
+        params = session.request.call_args.kwargs["params"]
+        assert params["id"] == f"eq.{session_exercise_id}"
+        assert params["session_id"] == f"eq.{session_id}"
+    
     def _repo_with_rows(self, rows):
         """Repository on a real query builder whose HTTP session answers with the given rows."""
         client = SyncPostgrestClient("http://test")

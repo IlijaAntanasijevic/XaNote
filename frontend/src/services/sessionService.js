@@ -36,6 +36,18 @@ const sessionService = {
   },
 
   /**
+   * Update the note of an exercise in a session
+   * @param {string} sessionId - Session ID
+   * @param {string} sessionExerciseId - ID of the exercise in that session
+   * @param {object} exerciseData - Updated data
+   * @returns {Promise} Updated session exercise
+   */
+  updateExercise: async (sessionId, sessionExerciseId, exerciseData) => {
+    const response = await apiClient.put(`/api/sessions/${sessionId}/exercises/${sessionExerciseId}`, exerciseData)
+    return response.data
+  },
+
+  /**
    * Delete session
    * @param {string} id - Session ID
    * @returns {Promise} API response

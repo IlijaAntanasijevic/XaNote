@@ -197,6 +197,13 @@
   color: var(--danger);
 }
 
+.note {
+  display: block;
+  margin-top: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* A list where the whole row is the target */
 .list {
   list-style: none;

@@ -10,8 +10,9 @@ from supabase import Client
 from app.repositories.session_repository import SessionRepository
 from app.database import get_supabase_client
 from app.repositories.template_repository import TemplateRepository
-from app.models.schemas import WorkoutSessionCreate, WorkoutSessionUpdate
+from app.models.schemas import SessionExerciseEdit, WorkoutSessionCreate, WorkoutSessionUpdate
 from app.services.progression_service import ProgressionService
+from app.services.set_service import SessionExerciseNotFoundError
 
 logger = logging.getLogger(__name__)
 
@@ -203,7 +204,7 @@ class SessionService:
         session_data: WorkoutSessionUpdate
     ) -> Dict[str, Any]:
         """
-        Update a session's status or completion time.
+        Update a session's status, completion time or note.
         
         Args:
             session_id: UUID of the session to update
@@ -233,7 +234,54 @@ class SessionService:
         else:
             updated_session = session
         
+        # A note that is not sent stays as it is, an empty one is removed
+        if session_data.notes is not None:
+            updated_session = self.session_repository.update(
+                session_id, 
+                {"notes": session_data.notes.strip() or None}, 
+                user_id
+            )
+        
         return updated_session
+    
+    async def update_session_exercise(
+        self, 
+        session_id: UUID, 
+        session_exercise_id: UUID, 
+        user_id: UUID, 
+        exercise_data: SessionExerciseEdit
+    ) -> Dict[str, Any]:
+        """
+        Update the note of an exercise in a session.
+        
+        Args:
+            session_id: UUID of the session
+            session_exercise_id: UUID of the exercise in that session
+            user_id: UUID of the user (for data isolation)
+            exercise_data: Session exercise update data
+            
+        Returns:
+            Dict containing the updated session exercise
+            
+        Raises:
+            SessionNotFoundError: If the session is not found
+            SessionExerciseNotFoundError: If the exercise is not in that session
+        """
+        if not self.session_repository.session_exists(session_id, user_id):
+            raise SessionNotFoundError(f"Session with ID {session_id} not found")
+        
+        updated_exercise = self.session_repository.update_session_exercise(
+            session_id, 
+            session_exercise_id, 
+            {"notes": exercise_data.notes.strip() or None}
+        )
+        
+        if not updated_exercise:
+            raise SessionExerciseNotFoundError(
+                f"Session exercise with ID {session_exercise_id} not found"
+            )
+        
+        return updated_exercise
     
     async def complete_session(
         self, 

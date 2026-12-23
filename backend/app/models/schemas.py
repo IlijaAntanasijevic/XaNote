@@ -148,6 +148,7 @@ class WorkoutSessionUpdate(BaseModel):
     """Workout session update model."""
     status: Optional[SessionStatus] = None
     completed_at: Optional[datetime] = None
+    notes: Optional[str] = Field(None, max_length=1000, description="Empty text removes the note")
 
 
 class WorkoutSession(WorkoutSessionBase):
@@ -205,6 +206,11 @@ class SessionExerciseUpdate(BaseModel):
             if v.as_tuple().exponent < -2:
                 raise ValueError("Suggested weight can have at most 2 decimal places")
         return v
+
+
+class SessionExerciseEdit(BaseModel):
+    """What the user can change on an exercise in a session."""
+    notes: str = Field(..., max_length=1000, description="Empty text removes the note")
 
 
 class SessionExercise(SessionExerciseBase):
