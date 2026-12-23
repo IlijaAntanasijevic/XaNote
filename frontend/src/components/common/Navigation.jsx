@@ -1,5 +1,6 @@
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import ServerStatus from './ServerStatus'
 
 const LINKS = [
   ['/exercises', 'Exercises'],
@@ -31,6 +32,7 @@ const Navigation = () => {
 
   return (
     <>
+      <ServerStatus />
       <header className={`top-bar ${pathname === '/session' ? 'on-workout' : ''}`}>
         <Link to="/session" className="nav-brand">XaNote</Link>
         <nav className="nav-links">{links}</nav>
