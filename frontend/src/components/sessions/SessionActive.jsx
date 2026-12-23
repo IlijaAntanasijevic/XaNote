@@ -1,37 +1,17 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useRef } from 'react'
+import { useLocalStorage } from '../../hooks/useLocalStorage'
 import sessionService from '../../services/sessionService'
 import templateService from '../../services/templateService'
 import { sameExercises } from '../../utils/sameExercises'
 import { suggestSet } from '../../utils/suggestSet'
-import { formatSets } from '../../utils/formatters'
+import { formatElapsed, formatSets } from '../../utils/formatters'
+import ElapsedTime from './ElapsedTime'
 import ExercisePicker from './ExercisePicker'
 import NoteButton from './NoteButton'
 import NumberStepper from './NumberStepper'
+import RestScreen from './RestScreen'
 import SaveTemplate from './SaveTemplate'
 import './SessionActive.css'
-
-const formatElapsed = (startedAt) => {
-  const total = Math.max(0, Math.floor((Date.now() - new Date(startedAt)) / 1000))
-  const hours = Math.floor(total / 3600)
-  const minutes = Math.floor((total % 3600) / 60)
-  const seconds = String(total % 60).padStart(2, '0')
-
-  return hours > 0
-    ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}`
-    : `${minutes}:${seconds}`
-}
-
-// Separate so the ticking clock does not re-render the inputs
-const ElapsedTime = ({ startedAt }) => {
-  const [, tick] = useState(0)
-
-  useEffect(() => {
-    const timer = setInterval(() => tick(n => n + 1), 1000)
-    return () => clearInterval(timer)
-  }, [])
-
-  return <span className="muted">{formatElapsed(startedAt)}</span>
-}
 
 // The API returns exercise_sets without a guaranteed order
 const orderedSets = (exercise) =>
@@ -60,6 +40,7 @@ const SessionActive = ({ session, onSessionEnded }) => {
     name: session.template_name,
     exerciseIds: session.template_exercise_ids, // Missing when the template was deleted
   })
+  const [rest, setRest] = useLocalStorage('rest', null) // Kept, so a reload does not reopen a hidden or finished rest
   const createdTemplate = useRef(null) // Created, but the workout is not moved to it yet
 
   const exerciseName = (exercise) => exercise.exercises?.name || exercise.exercise?.name || 'Exercise'
@@ -79,6 +60,16 @@ const SessionActive = ({ session, onSessionEnded }) => {
   const setNumber = editingSet ? sets.findIndex(s => s.id === editingSet.id) + 1 : sets.length + 1
   const exerciseDone = !editingSet && next && lastSets.length > 0 && sets.length >= lastSets.length
 
+  // Rest lasts since the newest set of the workout, correcting a set does not restart it
+  const restSince = Object.values(setsByExercise).flat().map(s => s.created_at)
+    .reduce((latest, time) => !latest || new Date(time) > new Date(latest) ? time : latest, null)
+  const restView = !restSince ? 'done' : rest?.sessionId === session.id ? rest.view : 'open' // Or 'hidden'
+  const setRestView = (view) => setRest({ sessionId: session.id, view })
+
+  const upcoming = exerciseDone ? next : current
+  const upcomingSets = upcoming ? setsByExercise[upcoming.id] : []
+  const upcomingSet = exerciseDone ? suggestSet(upcomingSets, next.last_sets || []) : { weight, reps }
+
   const updateSets = (exerciseId, change) =>
     setSetsByExercise(prev => ({ ...prev, [exerciseId]: change(prev[exerciseId]) }))
 
@@ -91,6 +82,11 @@ const SessionActive = ({ session, onSessionEnded }) => {
     setCurrentId(exercise.id)
     resetEntry()
     window.scrollTo(0, 0)
+  }
+
+  const startNextSet = () => {
+    setRestView('done')
+    if (exerciseDone) goToExercise(next)
   }
 
   const handleEditSet = (set) => {
@@ -124,6 +120,7 @@ const SessionActive = ({ session, onSessionEnded }) => {
       } else {
         const added = await sessionService.addSet(session.id, { session_exercise_id: exerciseId, ...data })
         updateSets(exerciseId, prev => [...prev, added])
+        setRestView('open')
       }
     })
   }
@@ -201,7 +198,7 @@ const SessionActive = ({ session, onSessionEnded }) => {
       <div className="workout-header">
         <div>
           <h2>{template.name || 'Workout'}</h2>
-          <ElapsedTime startedAt={session.started_at} />
+          <ElapsedTime since={session.started_at} className="muted" />
         </div>
         <div className="workout-actions">
           <NoteButton subject="this workout" note={notes[session.id]} onSave={text => saveNote(session.id, text)} />
@@ -224,6 +221,11 @@ const SessionActive = ({ session, onSessionEnded }) => {
             {sets.length === 0 && next && (
               <button type="button" className="btn btn-text" onClick={() => goToExercise(next)} disabled={saving}>
                 Skip
+              </button>
+            )}
+            {restView === 'hidden' && !editingSet && (
+              <button type="button" className="btn btn-text" onClick={() => setRestView('open')}>
+                <span>Rest <ElapsedTime since={restSince} /></span>
               </button>
             )}
           </div>
@@ -327,6 +329,17 @@ const SessionActive = ({ session, onSessionEnded }) => {
           </button>
         </li>
       </ul>
+
+      {restView === 'open' && !editingSet && (
+        <RestScreen
+          since={restSince}
+          exerciseName={exerciseName(upcoming)}
+          setNumber={upcomingSets.length + 1}
+          {...upcomingSet}
+          onStart={startNextSet}
+          onHide={() => setRestView('hidden')}
+        />
+      )}
 
       {picker && (
         <ExercisePicker

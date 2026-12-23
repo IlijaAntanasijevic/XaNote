@@ -646,8 +646,9 @@ class TestSessionEndpoints:
                                 "set_number": 1,
                                 "weight": 100.0,
                                 "reps": 10,
-                                "session_exercise_id": "se-1"
-                                # No created_at, updated_at, user_id (requirement 4.6)
+                                "session_exercise_id": "se-1",
+                                "created_at": "2024-01-01T10:05:00Z"
+                                # No updated_at, user_id (requirement 4.6)
                             }
                         ]
                     }
@@ -669,11 +670,11 @@ class TestSessionEndpoints:
                 # Verify exercises have only id and name (requirement 4.7)
                 assert set(exercise_data.keys()) == {"id", "name"}
                 
-                # Verify exercise sets exclude metadata (requirement 4.6)
-                expected_set_fields = {"id", "set_number", "weight", "reps", "session_exercise_id"}
+                # Verify exercise sets exclude metadata (requirement 4.6), rest time needs created_at
+                expected_set_fields = {"id", "set_number", "weight", "reps", "session_exercise_id", "created_at"}
                 assert set(exercise_set.keys()) == expected_set_fields
                 
                 # Verify no unnecessary metadata fields
                 forbidden_fields = {"created_at", "updated_at", "user_id"}
                 assert not any(field in exercise_data for field in forbidden_fields)
-                assert not any(field in exercise_set for field in forbidden_fields)
+                assert not any(field in exercise_set for field in forbidden_fields - {"created_at"})

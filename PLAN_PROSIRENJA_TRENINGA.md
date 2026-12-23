@@ -258,7 +258,7 @@ Trening zapravo već može da se završi bez tih serija, samo to nigde ne piše.
 ## Faza 5: vreme od poslednje serije
 
 - BE: dodati `created_at` u izbor `exercise_sets` u `get_session_with_exercises`, da vreme preživi osvežavanje strane. Uskladiti `test_field_selection_compliance`, koji to polje navodi kao zabranjeno.
-- FE: u zaglavlju, pored trajanja, „rest 1:32". Koristi postojeći `ElapsedTime` sa najnovijim `created_at` od svih serija u treningu. Pre prve serije se ne prikazuje.
+- FE: ekran za pauzu preko celog ekrana posle svakog `Log set` (vidi celinu 5 u vodiču). Koristi postojeći `ElapsedTime` sa najnovijim `created_at` od svih serija u treningu. Pre prve serije se ne prikazuje.
 - Bez podešavanja, zvuka i obaveštenja. Ispravka serije ne vraća vreme na nulu.
 
 Ručna provera: uneti seriju, osvežiti stranu, vreme nastavlja da teče.
