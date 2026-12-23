@@ -58,17 +58,12 @@ const SessionActive = ({ session, onSessionEnded }) => {
   const reps = draft.reps ?? suggested.reps
 
   const setNumber = editingSet ? sets.findIndex(s => s.id === editingSet.id) + 1 : sets.length + 1
-  const exerciseDone = !editingSet && next && lastSets.length > 0 && sets.length >= lastSets.length
 
   // Rest lasts since the newest set of the workout, correcting a set does not restart it
   const restSince = Object.values(setsByExercise).flat().map(s => s.created_at)
     .reduce((latest, time) => !latest || new Date(time) > new Date(latest) ? time : latest, null)
   const restView = !restSince ? 'done' : rest?.sessionId === session.id ? rest.view : 'open' // Or 'hidden'
   const setRestView = (view) => setRest({ sessionId: session.id, view })
-
-  const upcoming = exerciseDone ? next : current
-  const upcomingSets = upcoming ? setsByExercise[upcoming.id] : []
-  const upcomingSet = exerciseDone ? suggestSet(upcomingSets, next.last_sets || []) : { weight, reps }
 
   const updateSets = (exerciseId, change) =>
     setSetsByExercise(prev => ({ ...prev, [exerciseId]: change(prev[exerciseId]) }))
@@ -82,11 +77,6 @@ const SessionActive = ({ session, onSessionEnded }) => {
     setCurrentId(exercise.id)
     resetEntry()
     window.scrollTo(0, 0)
-  }
-
-  const startNextSet = () => {
-    setRestView('done')
-    if (exerciseDone) goToExercise(next)
   }
 
   const handleEditSet = (set) => {
@@ -278,18 +268,8 @@ const SessionActive = ({ session, onSessionEnded }) => {
           </div>
 
           <div className="set-actions">
-            {exerciseDone && (
-              <button type="button" className="btn btn-primary" onClick={() => goToExercise(next)}>
-                Next: {exerciseName(next)}
-              </button>
-            )}
-            <button
-              key={exerciseDone ? 'another' : 'log'} // A new element, so it does not fade from orange next to the Next button
-              type="submit"
-              className={`btn ${exerciseDone ? '' : 'btn-primary'}`}
-              disabled={saving || !(parseInt(reps, 10) > 0)}
-            >
-              {saving ? 'Saving…' : editingSet ? `Save set ${setNumber}` : exerciseDone ? 'Log another set' : 'Log set'}
+            <button type="submit" className="btn btn-primary" disabled={saving || !(parseInt(reps, 10) > 0)}>
+              {saving ? 'Saving…' : editingSet ? `Save set ${setNumber}` : 'Log set'}
             </button>
             {editingSet && (
               <>
@@ -333,10 +313,11 @@ const SessionActive = ({ session, onSessionEnded }) => {
       {restView === 'open' && !editingSet && (
         <RestScreen
           since={restSince}
-          exerciseName={exerciseName(upcoming)}
-          setNumber={upcomingSets.length + 1}
-          {...upcomingSet}
-          onStart={startNextSet}
+          exerciseName={exerciseName(current)}
+          setNumber={setNumber}
+          weight={weight}
+          reps={reps}
+          onStart={() => setRestView('done')}
           onHide={() => setRestView('hidden')}
         />
       )}
