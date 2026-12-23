@@ -83,6 +83,10 @@ export const AuthProvider = ({ children }) => {
       
       const { user, session } = response.data
       
+      // Before the Supabase session, whose listener replaces them with the full account and its settings
+      setUser(user)
+      setSession(session)
+      
       // Store token for API calls
       if (session?.access_token) {
         localStorage.setItem('access_token', session.access_token)
@@ -93,9 +97,6 @@ export const AuthProvider = ({ children }) => {
           refresh_token: session.refresh_token,
         })
       }
-      
-      setUser(user)
-      setSession(session)
       
       return response.data
     } catch (error) {

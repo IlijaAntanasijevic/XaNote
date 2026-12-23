@@ -1,10 +1,13 @@
 import { useState, useRef } from 'react'
+import { useAuth } from '../../context/AuthContext'
 import { useLocalStorage } from '../../hooks/useLocalStorage'
+import { supabase } from '../../lib/supabase'
 import sessionService from '../../services/sessionService'
 import templateService from '../../services/templateService'
 import { sameExercises } from '../../utils/sameExercises'
 import { suggestSet } from '../../utils/suggestSet'
 import { formatElapsed, formatSets } from '../../utils/formatters'
+import { toast } from '../../utils/toast'
 import ElapsedTime from './ElapsedTime'
 import ExercisePicker from './ExercisePicker'
 import NoteButton from './NoteButton'
@@ -41,6 +44,7 @@ const SessionActive = ({ session, onSessionEnded }) => {
     exerciseIds: session.template_exercise_ids, // Missing when the template was deleted
   })
   const [rest, setRest] = useLocalStorage('rest', null) // Kept, so a reload does not reopen a hidden or finished rest
+  const autoOpenRest = useAuth().user?.user_metadata?.auto_open_rest ?? true
   const createdTemplate = useRef(null) // Created, but the workout is not moved to it yet
 
   const exerciseName = (exercise) => exercise.exercises?.name || exercise.exercise?.name || 'Exercise'
@@ -62,7 +66,8 @@ const SessionActive = ({ session, onSessionEnded }) => {
   // Rest lasts since the newest set of the workout, correcting a set does not restart it
   const restSince = Object.values(setsByExercise).flat().map(s => s.created_at)
     .reduce((latest, time) => !latest || new Date(time) > new Date(latest) ? time : latest, null)
-  const restView = !restSince ? 'done' : rest?.sessionId === session.id ? rest.view : 'open' // Or 'hidden'
+  const newRestView = autoOpenRest ? 'open' : 'hidden'
+  const restView = !restSince ? 'done' : rest?.sessionId === session.id ? rest.view : newRestView
   const setRestView = (view) => setRest({ sessionId: session.id, view })
 
   const updateSets = (exerciseId, change) =>
@@ -110,7 +115,7 @@ const SessionActive = ({ session, onSessionEnded }) => {
       } else {
         const added = await sessionService.addSet(session.id, { session_exercise_id: exerciseId, ...data })
         updateSets(exerciseId, prev => [...prev, added])
-        setRestView('open')
+        setRestView(newRestView)
       }
     })
   }
@@ -121,6 +126,15 @@ const SessionActive = ({ session, onSessionEnded }) => {
       await sessionService.deleteSet(session.id, editingSet.id)
       updateSets(exerciseId, prev => prev.filter(s => s.id !== editingSet.id))
     })
+  }
+
+  // Saved with the account, so it is the same in every workout and on every device
+  const saveAutoOpenRest = async (value) => {
+    const { error } = await supabase.auth.updateUser({ data: { auto_open_rest: value } })
+    if (error) {
+      console.error('Failed to save setting:', error)
+      toast.error('Couldn\'t save the setting. Try again.')
+    }
   }
 
   const saveNote = async (id, text) => {
@@ -323,6 +337,8 @@ const SessionActive = ({ session, onSessionEnded }) => {
           setNumber={setNumber}
           weight={weight}
           reps={reps}
+          autoOpen={autoOpenRest}
+          onAutoOpenChange={saveAutoOpenRest}
           onStart={() => setRestView('done')}
           onHide={() => setRestView('hidden')}
         />
