@@ -6,21 +6,11 @@ import { toast } from '../utils/toast'
  */
 const sessionService = {
   /**
-   * Get all sessions
-   * @returns {Promise} List of sessions
+   * Get the active session with its exercises, sets and last sets
+   * @returns {Promise} Session data, or null when there is no active session
    */
-  getAll: async () => {
-    const response = await apiClient.get('/api/sessions')
-    return response.data
-  },
-
-  /**
-   * Get session by ID
-   * @param {string} id - Session ID
-   * @returns {Promise} Session data
-   */
-  getById: async (id) => {
-    const response = await apiClient.get(`/api/sessions/${id}`)
+  getActive: async () => {
+    const response = await apiClient.get('/api/sessions/active')
     return response.data
   },
 

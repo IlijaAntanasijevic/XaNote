@@ -13,7 +13,7 @@ Agent menja status u istom commitu u kom završava celinu.
 | Celina | Šta donosi | Branch | Kreće od | Spaja se u | Faza u planu | Status |
 |---|---|---|---|---|---|---|
 | 0 | Dokumenti u repou | `v3` | `v1` | | 0 | završeno |
-| 1 | Brže učitavanje i „Last" iz bilo kog treninga | `fix/workout-loading` | već napravljena | **`v1`** | 2 | nije početo |
+| 1 | Brže učitavanje i „Last" iz bilo kog treninga | `fix/workout-loading` | već napravljena | **`v1`** | 2 | čeka merge |
 | 2 | Beleške za trening i vežbu | `feature/workout-notes` | `v3` | `v3` | 1 | nije početo |
 | 3 | Dodavanje i zamena vežbe tokom treninga | `feature/change-exercises` | `v3` | `v3` | 3 | nije početo |
 | 4 | Čuvanje template-a u Finish | `feature/finish-template` | `v3` | `v3` | 4 | nije početo |
@@ -394,10 +394,12 @@ Popunjava agent na početku celine 1, pre izmena koda.
 
 | Provera | Rezultat | Datum |
 |---|---|---|
-| BE testovi | | |
-| FE testovi | | |
-| Lint | | |
-| Build | | |
+| BE testovi | 382 prolaze, 2 padaju: `test_health_check_with_unhealthy_services` i `test_complete_session` | 23.12.2026. |
+| FE testovi | 5 prolazi | 23.12.2026. |
+| Lint | 9 grešaka i 4 upozorenja | 23.12.2026. |
+| Build | prolazi | 23.12.2026. |
+
+BE testovi se pokreću iz `backend/`, posle `pip install -r requirements-dev.txt`, komandom `python -m pytest`.
 
 ## Dnevnik odluka
 
@@ -407,3 +409,7 @@ Agent upisuje svaki odgovor korisnika.
 |---|---|---|---|
 | 22.12.2026. | sve | Početne odluke | Vidi „Odluke koje je korisnik već doneo" |
 | 22.12.2026. | sve | Kako se pušta u produkciju? | Celina 1 odmah u `v1`, celine 2 do 5 zajedno preko `v3` |
+| 23.12.2026. | 1 | Da li `pytest` ide u repo? | Da, u poseban fajl `backend/requirements-dev.txt` |
+| 23.12.2026. | 1 | Šta sa testovima i lint greškama koji su padali i ranije? | Popraviti zasebno, na posebnoj grani, ne u celini 1 |
+| 23.12.2026. | 1 | Šta piše u redu „Last" kad prošle serije ne mogu da se učitaju? | Kratka poruka: „Couldn't load last sets" |
+| 23.12.2026. | 1 | Na čemu se radi ručna provera? | Na korisnikovom nalogu u pravoj bazi, sa probnim podacima čiji naziv počinje sa „TEST". Google prijava lokalno radi samo na `http://localhost:5174/` |

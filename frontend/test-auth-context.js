@@ -1,14 +1,13 @@
 // Quick test to verify AuthContext exports
 // Run with: node frontend/test-auth-context.js
 
+import fs from 'node:fs'
+
 console.log('Testing AuthContext exports...\n')
 
 try {
   // This won't actually work in Node, but will show if there are syntax errors
-  const fs = require('fs')
-  const path = require('path')
-  
-  const authContextPath = path.join(__dirname, 'src', 'context', 'AuthContext.jsx')
+  const authContextPath = new URL('./src/context/AuthContext.jsx', import.meta.url)
   const content = fs.readFileSync(authContextPath, 'utf8')
   
   console.log('✅ AuthContext.jsx file exists')

@@ -4,14 +4,16 @@ Session service for managing workout session business logic.
 from datetime import datetime, timezone
 from typing import List, Optional, Dict, Any
 from uuid import UUID
+import logging
 from supabase import Client
 
 from app.repositories.session_repository import SessionRepository
 from app.database import get_supabase_client
 from app.repositories.template_repository import TemplateRepository
-from app.repositories.set_repository import SetRepository
 from app.models.schemas import WorkoutSessionCreate, WorkoutSessionUpdate
 from app.services.progression_service import ProgressionService
+
+logger = logging.getLogger(__name__)
 
 
 class SessionNotFoundError(Exception):
@@ -38,7 +40,7 @@ class SessionService:
     - Session status transitions (active, completed, cancelled)
     - Single active session constraint
     - Session duration calculation
-    - Previous session data retrieval
+    - Last sets of each exercise in the active session
     """
     
     def __init__(self, client: Optional[Client] = None, access_token: Optional[str] = None):
@@ -53,7 +55,6 @@ class SessionService:
             client = get_supabase_client(access_token)
         self.session_repository = SessionRepository(client)
         self.template_repository = TemplateRepository(client)
-        self.set_repository = SetRepository(client)
         self.progression_service = ProgressionService(client)
         self.client = client
     
@@ -131,8 +132,8 @@ class SessionService:
                 if not response.data:
                     raise Exception("Failed to create session exercises")
         
-        # Return session with exercises
-        return self.session_repository.get_session_with_exercises(session_id, user_id)
+        # Same shape as when the workout is reopened
+        return await self.get_active_session(user_id)
     
     async def get_session(self, session_id: UUID, user_id: UUID) -> Dict[str, Any]:
         """
@@ -175,18 +176,25 @@ class SessionService:
             user_id: UUID of the user
             
         Returns:
-            Dict containing the active session with exercises, or None if no active session
+            Dict containing the active session with exercises, or None if no active session.
+            Each exercise has 'last_sets' from its last completed session, in any template;
+            the key is missing when they could not be loaded.
         """
-        active_session = self.session_repository.get_active_session(user_id)
+        session = self.session_repository.get_active_session_with_exercises(user_id)
         
-        if not active_session:
-            return None
+        if session and session["exercises"]:
+            try:
+                last_sets = self.session_repository.get_last_sets(
+                    user_id, 
+                    [exercise["exercise_id"] for exercise in session["exercises"]]
+                )
+                for exercise in session["exercises"]:
+                    exercise["last_sets"] = last_sets.get(exercise["exercise_id"], [])
+            except Exception as e:
+                # The workout works without them, only the suggestions are missing
+                logger.error(f"Failed to load last sets for user {user_id}: {str(e)}")
         
-        # Get full session with exercises
-        return self.session_repository.get_session_with_exercises(
-            UUID(active_session["id"]), 
-            user_id
-        )
+        return session
 
     async def update_session(
         self, 
@@ -347,71 +355,6 @@ class SessionService:
         
         if not deleted:
             raise SessionNotFoundError(f"Session with ID {session_id} not found")
-    
-    async def get_previous_session_data(
-        self, 
-        user_id: UUID, 
-        exercise_id: UUID
-    ) -> Optional[Dict[str, Any]]:
-        """
-        Retrieve the most recent completed session data for a specific exercise.
-        
-        This method finds the last completed session containing the exercise
-        and returns the sets (weight and reps) from that session.
-        
-        Args:
-            user_id: UUID of the user
-            exercise_id: UUID of the exercise
-            
-        Returns:
-            Dict containing previous session data with sets, or None if no previous data
-            Format: {
-                "session_id": UUID,
-                "session_date": datetime,
-                "sets": [{"weight": Decimal, "reps": int, "set_number": int}, ...]
-            }
-        """
-        # Get completed sessions in reverse chronological order
-        completed_sessions = self.session_repository.get_completed_sessions(
-            user_id, 
-            order_by_recent=True
-        )
-        
-        # Find the most recent session containing this exercise
-        for session in completed_sessions:
-            session_id = UUID(session["id"])
-            
-            # Get session exercises
-            query = (
-                self.session_repository.client.table("session_exercises")
-                .select("id")
-                .eq("session_id", str(session_id))
-                .eq("exercise_id", str(exercise_id))
-            )
-            response = query.execute()
-            
-            if response.data and len(response.data) > 0:
-                session_exercise_id = UUID(response.data[0]["id"])
-                
-                # Get sets for this exercise in this session
-                sets = self.set_repository.get_sets_by_session_exercise(session_exercise_id)
-                
-                if sets:
-                    return {
-                        "session_id": str(session_id),
-                        "session_date": session["started_at"],
-                        "sets": [
-                            {
-                                "weight": set_data["weight"],
-                                "reps": set_data["reps"],
-                                "set_number": set_data["set_number"]
-                            }
-                            for set_data in sets
-                        ]
-                    }
-        
-        # No previous data found
-        return None
     
     def _calculate_duration(self, started_at: str, completed_at: str) -> int:
         """
