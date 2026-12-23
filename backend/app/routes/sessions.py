@@ -144,9 +144,10 @@ async def get_active_session(
         active_session = await temp_service.get_active_session(UUID(user_id))
         return active_session
     except Exception as e:
+        logger.error(f"Failed to retrieve active session for user {user_id}: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to retrieve active session: {str(e)}"
+            detail="Failed to retrieve active session. Please try again."
         )
 
 

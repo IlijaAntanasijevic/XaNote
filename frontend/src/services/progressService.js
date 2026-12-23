@@ -41,16 +41,6 @@ const progressService = {
     const response = await apiClient.get('/api/progress/summary')
     return response.data
   },
-
-  /**
-   * Get last workout data for a template
-   * @param {string} templateId - Template ID
-   * @returns {Promise} Last workout data with exercise sets
-   */
-  getLastTemplateWorkout: async (templateId) => {
-    const response = await apiClient.get(`/api/progress/template/${templateId}/last-workout`)
-    return response.data
-  },
 }
 
 export default progressService

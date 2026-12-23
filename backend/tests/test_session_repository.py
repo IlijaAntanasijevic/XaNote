@@ -5,6 +5,8 @@ import pytest
 from datetime import datetime
 from uuid import uuid4
 from unittest.mock import Mock
+from httpx import Request, Response
+from postgrest import SyncPostgrestClient
 from app.repositories.session_repository import SessionRepository
 
 
@@ -487,3 +489,71 @@ class TestSessionRepository:
         result = repo.get_session_with_exercises(session_id, user_id)
         
         assert result is None
+    
+    def test_get_active_session_with_exercises(self):
+        """Test that the active session is loaded with ordered exercises in one query."""
+        repo, session = self._repo_with_rows([{
+            "id": "session-123",
+            "workout_templates": {"name": "Push Day"},
+            "session_exercises": [
+                {"id": "se-2", "order_index": 1},
+                {"id": "se-1", "order_index": 0}
+            ]
+        }])
+        
+        result = repo.get_active_session_with_exercises(uuid4())
+        
+        assert result["template_name"] == "Push Day"
+        assert [e["id"] for e in result["exercises"]] == ["se-1", "se-2"]
+        session.request.assert_called_once()
+    
+    def test_get_active_session_with_exercises_none(self):
+        """Test that None is returned when there is no active session."""
+        repo, _ = self._repo_with_rows([])
+        
+        assert repo.get_active_session_with_exercises(uuid4()) is None
+    
+    def test_get_active_session_with_exercises_raises_database_errors(self):
+        """Test that a failed query is not reported as no active session."""
+        repo, session = self._repo_with_rows([])
+        session.request.side_effect = ConnectionError("Connection lost")
+        
+        with pytest.raises(ConnectionError):
+            repo.get_active_session_with_exercises(uuid4())
+    
+    def test_get_last_sets(self):
+        """Test that last sets come from the newest completed session of each exercise."""
+        repo, session = self._repo_with_rows([
+            {"id": "ex-1", "session_exercises": [{
+                "exercise_sets": [
+                    {"set_number": 2, "weight": 80, "reps": 7},
+                    {"set_number": 1, "weight": 80, "reps": 8}
+                ]
+            }]},
+            {"id": "ex-2", "session_exercises": []}
+        ])
+        user_id = uuid4()
+        
+        result = repo.get_last_sets(user_id, ["ex-1", "ex-2"])
+        
+        assert result == {"ex-1": [
+            {"set_number": 1, "weight": 80, "reps": 8},
+            {"set_number": 2, "weight": 80, "reps": 7}
+        ]}
+        
+        # The database picks the session, so check what it is asked for
+        params = session.request.call_args.kwargs["params"]
+        assert params["id"] == "in.(ex-1,ex-2)"
+        assert "exercise_sets!inner" in params["select"]  # Skips sessions where it has no sets
+        assert params["session_exercises.workout_sessions.user_id"] == f"eq.{user_id}"
+        assert params["session_exercises.workout_sessions.status"] == "eq.completed"
+        assert params["session_exercises.order"] == "workout_sessions(started_at).desc"
+        assert params["session_exercises.limit"] == "1"
+        assert not any("template" in value for value in params.values())
+    
+    def _repo_with_rows(self, rows):
+        """Repository on a real query builder whose HTTP session answers with the given rows."""
+        client = SyncPostgrestClient("http://test")
+        client.session = Mock()
+        client.session.request.return_value = Response(200, json=rows, request=Request("GET", "http://test"))
+        return SessionRepository(client=client), client.session
