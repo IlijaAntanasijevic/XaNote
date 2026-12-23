@@ -28,8 +28,10 @@ from .schemas import (
     WorkoutSessionUpdate,
     # Session Exercise models
     SessionExercise,
+    SessionExerciseAdd,
     SessionExerciseBase,
     SessionExerciseCreate,
+    SessionExerciseEdit,
     SessionExerciseUpdate,
     # Exercise Set models
     ExerciseSet,
@@ -67,8 +69,10 @@ __all__ = [
     "WorkoutSessionUpdate",
     # Session Exercise models
     "SessionExercise",
+    "SessionExerciseAdd",
     "SessionExerciseBase",
     "SessionExerciseCreate",
+    "SessionExerciseEdit",
     "SessionExerciseUpdate",
     # Exercise Set models
     "ExerciseSet",

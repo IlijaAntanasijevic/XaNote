@@ -16,6 +16,96 @@
   font-size: 17px;
 }
 
+.workout-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.exercise-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.set-line {
+  display: flex;
+}
+
+/* The tap area reaches down over the empty space, so the row stays as low as its text */
+.set-line .btn-text {
+  position: relative;
+  align-items: flex-start;
+  margin-bottom: -20px;
+  padding: 0 16px;
+  color: var(--text);
+}
+
+.note-button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  color: var(--text-muted);
+}
+
+/* The icon lines up with the name and the edge of the screen, the tap area reaches past them */
+.exercise-title .note-button {
+  margin: -7px -11px -7px 0;
+}
+
+.note-button svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.note-button.has-note {
+  color: var(--text);
+}
+
+.has-note svg {
+  fill: currentColor;
+}
+
+.has-note .lines {
+  stroke: var(--bg);
+}
+
+.field.note-field {
+  height: 160px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: var(--bg);
+  resize: vertical;
+}
+
+/* Fields in a dialog, which has the color fields have elsewhere */
+.modal-content .form-group .field,
+.modal-content .picker-search {
+  background-color: var(--bg);
+}
+
+.modal-content .picker-search {
+  margin: 0;
+}
+
+/* A fixed height, so the search field stays in place while the list gets shorter */
+.picker-results {
+  height: 36svh;
+  margin-top: 8px;
+  overflow-y: auto;
+}
+
+.workout-exercises .add-exercise {
+  width: 100%;
+}
+
 .stepper {
   display: grid;
   grid-template-columns: 60px minmax(0, 1fr) 60px;
@@ -138,6 +228,52 @@
   font-size: 22px;
 }
 
+.rest-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 24px 20px 32px;
+  background: var(--bg);
+  text-align: center;
+}
+
+.rest-time {
+  display: grid;
+  flex: 1;
+  align-content: center;
+}
+
+.rest-time h2 {
+  font-size: 20px;
+  font-weight: 400;
+}
+
+/* As wide as the screen allows for 12:05, and for 1:02:15 after an hour */
+.rest-time span {
+  font: 600 min(43vw, 28svh) / 1 var(--font-figures);
+}
+
+.rest-time span.long {
+  font-size: min(29vw, 28svh);
+}
+
+.rest-next {
+  margin: 16px 0 24px;
+}
+
+.rest-next-set {
+  font: 600 30px/1.2 var(--font-figures);
+}
+
+.rest-screen .set-actions {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
 .workout-exercises {
   margin-top: 24px;
 }
@@ -150,7 +286,8 @@
   flex-shrink: 1;
 }
 
-.workout-exercises [aria-current] {
+/* The exercise the form is for. Needs .list-row to win over the border of .cards .list-row */
+.workout-exercises .list-row[aria-current] {
   border-color: var(--text);
 }
 

@@ -7,7 +7,8 @@ from enum import Enum
 from typing import Optional
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
+from pydantic_core import PydanticCustomError
 
 
 class SessionStatus(str, Enum):
@@ -148,6 +149,8 @@ class WorkoutSessionUpdate(BaseModel):
     """Workout session update model."""
     status: Optional[SessionStatus] = None
     completed_at: Optional[datetime] = None
+    notes: Optional[str] = Field(None, max_length=1000, description="Empty text removes the note")
+    template_id: Optional[UUID] = Field(None, description="Template the session is shown under")
 
 
 class WorkoutSession(WorkoutSessionBase):
@@ -205,6 +208,25 @@ class SessionExerciseUpdate(BaseModel):
             if v.as_tuple().exponent < -2:
                 raise ValueError("Suggested weight can have at most 2 decimal places")
         return v
+
+
+class SessionExerciseEdit(BaseModel):
+    """What the user can change on an exercise in a session."""
+    notes: Optional[str] = Field(None, max_length=1000, description="Empty text removes the note")
+    exercise_id: Optional[UUID] = Field(None, description="Exercise to replace this one with")
+
+    @model_validator(mode='after')
+    def validate_not_empty(self) -> 'SessionExerciseEdit':
+        """Validate that there is something to change."""
+        if self.notes is None and self.exercise_id is None:
+            raise PydanticCustomError("nothing_to_change", "Send a note or an exercise")
+        return self
+
+
+class SessionExerciseAdd(BaseModel):
+    """Exercise to add to a session that is under way."""
+    exercise_id: UUID
+    after_id: Optional[UUID] = Field(None, description="Session exercise it goes after, the last one when missing")
 
 
 class SessionExercise(SessionExerciseBase):

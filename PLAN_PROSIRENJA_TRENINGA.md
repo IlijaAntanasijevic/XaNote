@@ -14,8 +14,9 @@ Plan je pisan za kod posle redizajna, koji je spojen u `v1` (`SessionActive.jsx`
 | 4 | „Last time" po vežbi, iz bilo kog treninga | 2 |
 | 5 | Dodavanje i zamena vežbe tokom treninga, bez gubitka serija | 3 |
 | 6 | Pravljenje nove vežbe usred treninga | 3 |
-| 7 | Čuvanje izmenjenog spiska kao novi ili postojeći template | 4 |
-| 8 | Vreme od poslednje serije | 5 |
+| 7 | Preskakanje vežbe za taj dan, bez brisanja iz template-a | 3b |
+| 8 | Čuvanje izmenjenog spiska kao novi ili postojeći template | 4 |
+| 9 | Vreme od poslednje serije | 5 |
 
 ## Donete odluke
 
@@ -187,6 +188,51 @@ Stari `GET /api/progress/template/{id}/last-workout` obrisati tek kad je novi FE
 
 ---
 
+## Faza 3b: preskočena vežba
+
+### Problem
+
+Vežba je u template-u, ali je korisnik tog dana ne radi. Ne može da upiše 0 ponavljanja, ne može da je ukloni iz treninga, a ne želi da je obriše iz template-a. Dugme za sledeću vežbu se pojavi tek kad su sve serije unete, pa izgleda kao da mora nešto da upiše.
+
+Trening zapravo već može da se završi bez tih serija, samo to nigde ne piše. Istorija onda pokaže „No sets". Stanje 23.12.2026: 39 takvih vežbi u 29 od 156 završenih treninga.
+
+### Rešenje
+
+**Vežba bez ijedne serije u završenom treningu je preskočena.** To se vidi iz podataka, pa ne treba ni nova kolona ni izmena servera.
+
+- `SessionActive.jsx`: dugme `Skip` kod vežbe bez serija otvara sledeću vežbu. Ništa ne upisuje. Na poslednjoj vežbi ga nema, tu se ide na `Finish`.
+- `SessionDetail.jsx`: vežba bez serija piše „Skipped" umesto „No sets".
+- Stari treninzi zadržavaju „No sets". Pošto kolone nema, granica je datum početka treninga: jedna konstanta sa datumom izrade ove faze. Treninzi između izrade i puštanja u produkciju će zato pisati „Skipped", što je prihvatljivo.
+
+### Posledice
+
+| Gde | Šta se dešava sa preskočenom vežbom | Treba li izmena |
+|---|---|---|
+| Template | Ostaje u njemu, sledeći trening je opet ima | Ne |
+| „Last" sledeći put | Prikazuje poslednji trening u kom je stvarno rađena | Ne, upit već traži samo vežbe sa serijama |
+| Grafikon napretka | Taj dan se ne prikazuje, nema tačke sa nulom | Ne, `get_exercise_progression_data` preskače vežbe bez serija |
+| Broj serija u Finish | Ne ulazi u zbir | Ne |
+| Poređenje sa template-om (faza 4) | Ne računa se kao razlika, jer vežba ostaje u spisku treninga | Ne |
+| Čuvanje template-a (faza 4) | Ulazi i u ažuriran i u nov template | Ne, već je tako predviđeno |
+| Beleška na vežbi | Ostaje i vidi se u istoriji, pa tu može da stoji razlog | Ne |
+| Zamena vežbe (faza 3) | I dalje moguća, jer nema serija | Ne |
+| Osvežavanje strane | Otvara se poslednja vežba sa serijom, pa `Skip` treba ponovo pritisnuti | Ne, posledica izbora bez oznake |
+| Predomislio se | Dodirne vežbu u spisku i unese seriju. Više nije preskočena | Ne |
+| `GET /api/progress/summary` | Broji i preskočene vežbe kao rađene | Ne sada, FE ga ne poziva. Ispraviti ako se ikad prikaže |
+
+### Zašto ne drugačije
+
+- **Serija sa 0 ponavljanja:** baza je odbija (`reps > 0`), a pokvarila bi „Last" i grafikon.
+- **Uklanjanje vežbe iz treninga:** ne bi ostao trag da je preskočena, a Finish bi pogrešno nudio izmenu template-a.
+- **Kolona `skipped`:** korisnik je izabrao rad bez oznake tokom treninga.
+
+### Testovi i provera
+
+- FE, `utils.test.js`: vežba bez serija u novom treningu je preskočena, u starom nije, vežba sa serijom nikad nije.
+- Ručno: preskočiti vežbu, završiti trening, videti „Skipped" u istoriji. Pokrenuti isti template: vežba je tu i „Last" pokazuje poslednje stvarne serije.
+
+---
+
 ## Faza 4: template u prozoru Finish
 
 Čuvanje koristi postojeće `templateService.create` i `templateService.update`.
@@ -212,7 +258,7 @@ Stari `GET /api/progress/template/{id}/last-workout` obrisati tek kad je novi FE
 ## Faza 5: vreme od poslednje serije
 
 - BE: dodati `created_at` u izbor `exercise_sets` u `get_session_with_exercises`, da vreme preživi osvežavanje strane. Uskladiti `test_field_selection_compliance`, koji to polje navodi kao zabranjeno.
-- FE: u zaglavlju, pored trajanja, „rest 1:32". Koristi postojeći `ElapsedTime` sa najnovijim `created_at` od svih serija u treningu. Pre prve serije se ne prikazuje.
+- FE: ekran za pauzu preko celog ekrana posle svakog `Log set` (vidi celinu 5 u vodiču). Koristi postojeći `ElapsedTime` sa najnovijim `created_at` od svih serija u treningu. Pre prve serije se ne prikazuje.
 - Bez podešavanja, zvuka i obaveštenja. Ispravka serije ne vraća vreme na nulu.
 
 Ručna provera: uneti seriju, osvežiti stranu, vreme nastavlja da teče.
@@ -223,5 +269,6 @@ Ručna provera: uneti seriju, osvežiti stranu, vreme nastavlja da teče.
 
 - **Arhiviranje vežbi.** Ostaje u `PREDLOG_BRISANJE_VEZBI.md`. Do tada ne brisati vežbe čija je istorija važna.
 - **Uklanjanje vežbe iz treninga i promena redosleda.** Nije traženo. Pogrešno dodata vežba može da se zameni dok nema serija.
+- **Podsetnik u Finish** za vežbe bez serija. Korisnik je izabrao da se trening završi bez dodatnih pitanja.
 - **Izmena beleški iz istorije.** Beleške se pišu tokom treninga, u istoriji se samo čitaju.
 - **Rad bez interneta.** Sve izmene traže vezu, kao i sada unos serija.

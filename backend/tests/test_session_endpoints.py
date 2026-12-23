@@ -295,6 +295,62 @@ class TestSessionEndpoints:
                 data = response.json()
                 assert "not found" in data["detail"]
 
+    def test_update_session_exercise(self, client, mock_user_context, session_id):
+        """Test PUT /api/sessions/{id}/exercises/{id} - note saved, and 404 when not found."""
+        from app.services.set_service import SessionExerciseNotFoundError
+        
+        url = f"/api/sessions/{session_id}/exercises/{uuid4()}"
+        with patch('app.services.session_service.SessionService') as MockSessionService:
+            mock_service_instance = AsyncMock()
+            MockSessionService.return_value = mock_service_instance
+            mock_service_instance.update_session_exercise.side_effect = [
+                {"notes": "Seat 4"},
+                SessionExerciseNotFoundError("Session exercise not found")
+            ]
+            
+            with self._create_mock_context(mock_user_context):
+                response = client.put(url, json={"notes": "Seat 4"})
+                assert response.status_code == 200
+                assert response.json()["notes"] == "Seat 4"
+                
+                assert client.put(url, json={"notes": "Seat 4"}).status_code == 404
+
+    def test_change_session_exercises_errors(self, client, mock_user_context, session_id):
+        """Test the status codes of POST and PUT /api/sessions/{id}/exercises."""
+        from app.services.exercise_service import ExerciseNotFoundError
+        from app.services.session_service import SessionExerciseConflictError, SessionNotActiveError
+        
+        url = f"/api/sessions/{session_id}/exercises"
+        body = {"exercise_id": str(uuid4())}
+        with patch('app.services.session_service.SessionService') as MockSessionService:
+            service = AsyncMock()
+            MockSessionService.return_value = service
+            
+            with self._create_mock_context(mock_user_context):
+                service.add_session_exercise.return_value = {"id": "se-1"}
+                assert client.post(url, json=body).status_code == 201
+                
+                for error, expected in (
+                    (ExerciseNotFoundError("x"), 404), 
+                    (SessionNotActiveError("x"), 400), 
+                    (Exception("secret"), 500)
+                ):
+                    service.add_session_exercise.side_effect = error
+                    service.update_session_exercise.side_effect = error
+                    assert client.post(url, json=body).status_code == expected
+                    assert client.put(f"{url}/{uuid4()}", json=body).status_code == expected
+                
+                service.update_session_exercise.side_effect = SessionExerciseConflictError("x")
+                assert client.put(f"{url}/{uuid4()}", json=body).status_code == 409
+                
+                assert client.put(f"{url}/{uuid4()}", json={}).status_code == 422
+
+    def test_notes_over_1000_characters(self, client, mock_user_context, session_id):
+        """Test that notes that are too long are rejected."""
+        with self._create_mock_context(mock_user_context):
+            for url in (f"/api/sessions/{session_id}", f"/api/sessions/{session_id}/exercises/{uuid4()}"):
+                assert client.put(url, json={"notes": "x" * 1001}).status_code == 422
+
     def test_complete_session_success(self, client, mock_user_context, session_id):
         """Test POST /api/sessions/{id}/complete - successful completion."""
         with patch('app.services.session_service.SessionService') as MockSessionService:
@@ -590,8 +646,9 @@ class TestSessionEndpoints:
                                 "set_number": 1,
                                 "weight": 100.0,
                                 "reps": 10,
-                                "session_exercise_id": "se-1"
-                                # No created_at, updated_at, user_id (requirement 4.6)
+                                "session_exercise_id": "se-1",
+                                "created_at": "2024-01-01T10:05:00Z"
+                                # No updated_at, user_id (requirement 4.6)
                             }
                         ]
                     }
@@ -613,11 +670,11 @@ class TestSessionEndpoints:
                 # Verify exercises have only id and name (requirement 4.7)
                 assert set(exercise_data.keys()) == {"id", "name"}
                 
-                # Verify exercise sets exclude metadata (requirement 4.6)
-                expected_set_fields = {"id", "set_number", "weight", "reps", "session_exercise_id"}
+                # Verify exercise sets exclude metadata (requirement 4.6), rest time needs created_at
+                expected_set_fields = {"id", "set_number", "weight", "reps", "session_exercise_id", "created_at"}
                 assert set(exercise_set.keys()) == expected_set_fields
                 
                 # Verify no unnecessary metadata fields
                 forbidden_fields = {"created_at", "updated_at", "user_id"}
                 assert not any(field in exercise_data for field in forbidden_fields)
-                assert not any(field in exercise_set for field in forbidden_fields)
+                assert not any(field in exercise_set for field in forbidden_fields - {"created_at"})

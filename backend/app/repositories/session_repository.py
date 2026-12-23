@@ -3,7 +3,7 @@ Session repository for managing workout session data.
 """
 from datetime import datetime, timezone
 from typing import List, Optional, Dict, Any
-from uuid import UUID
+from uuid import UUID, uuid4
 from supabase import Client
 
 from app.repositories.base import BaseRepository
@@ -22,8 +22,8 @@ class SessionRepository(BaseRepository):
     
     # Nested select, so the session, its exercises and sets come in one query
     SESSION_WITH_EXERCISES = (
-        "*, workout_templates(name), session_exercises(*, exercises(id, name), "
-        "exercise_sets(id, set_number, weight, reps, session_exercise_id))"
+        "*, workout_templates(name, template_exercises(exercise_id, order_index)), session_exercises(*, exercises(id, name), "
+        "exercise_sets(id, set_number, weight, reps, session_exercise_id, created_at))"
     )
     
     def __init__(self, client: Optional[Client] = None):
@@ -163,6 +163,69 @@ class SessionRepository(BaseRepository):
             data["completed_at"] = completed_at.isoformat()
         
         return self.update(session_id, data, user_id)
+    
+    def update_session_exercise(
+        self, 
+        session_id: UUID, 
+        session_exercise_id: UUID, 
+        data: Dict[str, Any]
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Update an exercise in a session.
+        
+        Args:
+            session_id: UUID of the session the exercise must belong to
+            session_exercise_id: UUID of the session exercise to update
+            data: Fields to update
+            
+        Returns:
+            Dict containing the updated session exercise, or None if not found
+        """
+        response = (
+            self.client.table("session_exercises")
+            .update(data)
+            .eq("id", str(session_exercise_id))
+            .eq("session_id", str(session_id))
+            .execute()
+        )
+        
+        return response.data[0] if response.data else None
+    
+    def insert_session_exercise(
+        self, 
+        session_id: UUID, 
+        exercise_id: UUID, 
+        order_index: int, 
+        following: List[Dict[str, Any]]
+    ) -> None:
+        """
+        Insert an exercise into a session and move the ones after it.
+        
+        One statement, so the order is never left half changed. The last exercise moves 
+        first, because two exercises can't have the same order_index even for a moment.
+        
+        Args:
+            session_id: UUID of the session
+            exercise_id: UUID of the exercise to insert
+            order_index: Position of the new exercise
+            following: Ordered session exercises that come after it
+        """
+        moved = [
+            {
+                "id": exercise["id"],
+                "session_id": str(session_id),
+                "exercise_id": exercise["exercise_id"],
+                "order_index": exercise["order_index"] + 1
+            }
+            for exercise in reversed(following)
+        ]
+        new = {
+            "id": str(uuid4()),
+            "session_id": str(session_id),
+            "exercise_id": str(exercise_id),
+            "order_index": order_index
+        }
+        self.client.table("session_exercises").upsert([*moved, new]).execute()
     
     def complete_session(
         self, 
@@ -386,10 +449,17 @@ class SessionRepository(BaseRepository):
         }
     
     def _format_session(self, session: Dict[str, Any]) -> Dict[str, Any]:
-        """Flatten the template name and order the exercises of a nested select."""
+        """Flatten the template and order the exercises of a nested select."""
         # Extract template info if available
         if session.get("workout_templates"):
             session["template_name"] = session["workout_templates"].get("name")
+            session["template_exercise_ids"] = [
+                exercise["exercise_id"]
+                for exercise in sorted(
+                    session["workout_templates"].get("template_exercises", []), 
+                    key=lambda e: e["order_index"]
+                )
+            ]
             del session["workout_templates"]
         
         # Extract and order exercises

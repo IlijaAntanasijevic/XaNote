@@ -494,7 +494,13 @@ class TestSessionRepository:
         """Test that the active session is loaded with ordered exercises in one query."""
         repo, session = self._repo_with_rows([{
             "id": "session-123",
-            "workout_templates": {"name": "Push Day"},
+            "workout_templates": {
+                "name": "Push Day", 
+                "template_exercises": [
+                    {"exercise_id": "ex-2", "order_index": 1},
+                    {"exercise_id": "ex-1", "order_index": 0}
+                ]
+            },
             "session_exercises": [
                 {"id": "se-2", "order_index": 1},
                 {"id": "se-1", "order_index": 0}
@@ -504,8 +510,11 @@ class TestSessionRepository:
         result = repo.get_active_session_with_exercises(uuid4())
         
         assert result["template_name"] == "Push Day"
+        assert result["template_exercise_ids"] == ["ex-1", "ex-2"]
         assert [e["id"] for e in result["exercises"]] == ["se-1", "se-2"]
         session.request.assert_called_once()
+        # Rest time continues from the newest set after a reload
+        assert "session_exercise_id, created_at)" in session.request.call_args.kwargs["params"]["select"]
     
     def test_get_active_session_with_exercises_none(self):
         """Test that None is returned when there is no active session."""
@@ -550,6 +559,37 @@ class TestSessionRepository:
         assert params["session_exercises.order"] == "workout_sessions(started_at).desc"
         assert params["session_exercises.limit"] == "1"
         assert not any("template" in value for value in params.values())
+    
+    def test_update_session_exercise(self):
+        """Test that only the exercise in the given session is updated."""
+        repo, session = self._repo_with_rows([{"id": "se-1", "notes": "Seat 4"}])
+        session_id, session_exercise_id = uuid4(), uuid4()
+        
+        result = repo.update_session_exercise(session_id, session_exercise_id, {"notes": "Seat 4"})
+        
+        assert result["notes"] == "Seat 4"
+        params = session.request.call_args.kwargs["params"]
+        assert params["id"] == f"eq.{session_exercise_id}"
+        assert params["session_id"] == f"eq.{session_id}"
+    
+    def test_insert_session_exercise(self):
+        """Test that the exercises after the new one move first, all in one request."""
+        repo, session = self._repo_with_rows([])
+        session_id, exercise_id = uuid4(), uuid4()
+        
+        repo.insert_session_exercise(session_id, exercise_id, 1, [
+            {"id": "se-2", "exercise_id": "ex-2", "order_index": 1, "notes": "Seat 4"},
+            {"id": "se-3", "exercise_id": "ex-3", "order_index": 2, "notes": None}
+        ])
+        
+        session.request.assert_called_once()
+        rows = session.request.call_args.kwargs["json"]
+        assert [(r["exercise_id"], r["order_index"]) for r in rows] == [
+            ("ex-3", 3), ("ex-2", 2), (str(exercise_id), 1)
+        ]
+        assert [r["id"] for r in rows[:2]] == ["se-3", "se-2"]
+        # Only these columns are written, so notes stay as they are
+        assert all(set(r) == {"id", "session_id", "exercise_id", "order_index"} for r in rows)
     
     def _repo_with_rows(self, rows):
         """Repository on a real query builder whose HTTP session answers with the given rows."""

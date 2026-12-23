@@ -66,10 +66,15 @@ class TemplateService:
         
         # Add exercises if provided
         if exercise_ids:
-            self.repository.set_template_exercises(
-                UUID(template["id"]), 
-                exercise_ids
-            )
+            try:
+                self.repository.set_template_exercises(
+                    UUID(template["id"]), 
+                    exercise_ids
+                )
+            except Exception:
+                # Otherwise trying again would leave an empty template next to the new one
+                self.repository.delete_template(UUID(template["id"]), user_id)
+                raise
             # Fetch the template with exercises
             template = self.repository.get_template_with_exercises(
                 UUID(template["id"]), 
