@@ -72,7 +72,7 @@ const ResetPasswordForm = () => {
     setLoading(true)
 
     try {
-      const response = await api.post('/api/auth/reset-password', {
+      await api.post('/api/auth/reset-password', {
         token,
         password
       })

@@ -10,7 +10,7 @@ class ErrorBoundary extends React.Component {
     };
   }
 
-  static getDerivedStateFromError(error) {
+  static getDerivedStateFromError() {
     // Update state so the next render will show the fallback UI
     return { hasError: true };
   }
@@ -41,7 +41,7 @@ class ErrorBoundary extends React.Component {
             <h1>Something went wrong</h1>
             <p>The sets you logged are saved.</p>
 
-            {process.env.NODE_ENV === 'development' && this.state.error && (
+            {import.meta.env.DEV && this.state.error && (
               <details>
                 <summary>Error details, development only</summary>
                 <pre>
