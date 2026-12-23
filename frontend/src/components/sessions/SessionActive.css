@@ -150,7 +150,8 @@
   flex-shrink: 1;
 }
 
-.workout-exercises [aria-current] {
+/* The exercise the form is for. Needs .list-row to win over the border of .cards .list-row */
+.workout-exercises .list-row[aria-current] {
   border-color: var(--text);
 }
 
