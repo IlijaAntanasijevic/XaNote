@@ -42,6 +42,7 @@
 }
 
 .note-button {
+  position: relative;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -75,6 +76,29 @@
 
 .has-note .lines {
   stroke: var(--bg);
+}
+
+/* On the corner of the icon, with a gap so it stands out from a filled one too */
+.note-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.last-note {
+  max-height: 24svh;
+  margin-top: 16px;
+  overflow-y: auto;
+}
+
+.last-note .note {
+  margin: 0;
+  color: var(--text);
 }
 
 .field.note-field {
@@ -272,6 +296,47 @@
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 48px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.switch-row input {
+  width: 48px;
+  height: 28px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--card-line);
+  appearance: none;
+  cursor: inherit;
+}
+
+.switch-row input::before {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.switch-row input:checked {
+  background: var(--accent);
+}
+
+.switch-row input:checked::before {
+  margin-left: auto;
+}
+
+.switch-row input:disabled {
+  opacity: 0.5;
 }
 
 .workout-exercises {

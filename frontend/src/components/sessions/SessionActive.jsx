@@ -1,10 +1,13 @@
 import { useState, useRef } from 'react'
+import { useAuth } from '../../context/AuthContext'
 import { useLocalStorage } from '../../hooks/useLocalStorage'
+import { supabase } from '../../lib/supabase'
 import sessionService from '../../services/sessionService'
 import templateService from '../../services/templateService'
 import { sameExercises } from '../../utils/sameExercises'
 import { suggestSet } from '../../utils/suggestSet'
 import { formatElapsed, formatSets } from '../../utils/formatters'
+import { toast } from '../../utils/toast'
 import ElapsedTime from './ElapsedTime'
 import ExercisePicker from './ExercisePicker'
 import NoteButton from './NoteButton'
@@ -41,6 +44,7 @@ const SessionActive = ({ session, onSessionEnded }) => {
     exerciseIds: session.template_exercise_ids, // Missing when the template was deleted
   })
   const [rest, setRest] = useLocalStorage('rest', null) // Kept, so a reload does not reopen a hidden or finished rest
+  const autoOpenRest = useAuth().user?.user_metadata?.auto_open_rest ?? true
   const createdTemplate = useRef(null) // Created, but the workout is not moved to it yet
 
   const exerciseName = (exercise) => exercise.exercises?.name || exercise.exercise?.name || 'Exercise'
@@ -58,17 +62,13 @@ const SessionActive = ({ session, onSessionEnded }) => {
   const reps = draft.reps ?? suggested.reps
 
   const setNumber = editingSet ? sets.findIndex(s => s.id === editingSet.id) + 1 : sets.length + 1
-  const exerciseDone = !editingSet && next && lastSets.length > 0 && sets.length >= lastSets.length
 
   // Rest lasts since the newest set of the workout, correcting a set does not restart it
   const restSince = Object.values(setsByExercise).flat().map(s => s.created_at)
     .reduce((latest, time) => !latest || new Date(time) > new Date(latest) ? time : latest, null)
-  const restView = !restSince ? 'done' : rest?.sessionId === session.id ? rest.view : 'open' // Or 'hidden'
+  const newRestView = autoOpenRest ? 'open' : 'hidden'
+  const restView = !restSince ? 'done' : rest?.sessionId === session.id ? rest.view : newRestView
   const setRestView = (view) => setRest({ sessionId: session.id, view })
-
-  const upcoming = exerciseDone ? next : current
-  const upcomingSets = upcoming ? setsByExercise[upcoming.id] : []
-  const upcomingSet = exerciseDone ? suggestSet(upcomingSets, next.last_sets || []) : { weight, reps }
 
   const updateSets = (exerciseId, change) =>
     setSetsByExercise(prev => ({ ...prev, [exerciseId]: change(prev[exerciseId]) }))
@@ -82,11 +82,6 @@ const SessionActive = ({ session, onSessionEnded }) => {
     setCurrentId(exercise.id)
     resetEntry()
     window.scrollTo(0, 0)
-  }
-
-  const startNextSet = () => {
-    setRestView('done')
-    if (exerciseDone) goToExercise(next)
   }
 
   const handleEditSet = (set) => {
@@ -120,7 +115,7 @@ const SessionActive = ({ session, onSessionEnded }) => {
       } else {
         const added = await sessionService.addSet(session.id, { session_exercise_id: exerciseId, ...data })
         updateSets(exerciseId, prev => [...prev, added])
-        setRestView('open')
+        setRestView(newRestView)
       }
     })
   }
@@ -131,6 +126,15 @@ const SessionActive = ({ session, onSessionEnded }) => {
       await sessionService.deleteSet(session.id, editingSet.id)
       updateSets(exerciseId, prev => prev.filter(s => s.id !== editingSet.id))
     })
+  }
+
+  // Saved with the account, so it is the same in every workout and on every device
+  const saveAutoOpenRest = async (value) => {
+    const { error } = await supabase.auth.updateUser({ data: { auto_open_rest: value } })
+    if (error) {
+      console.error('Failed to save setting:', error)
+      toast.error('Couldn\'t save the setting. Try again.')
+    }
   }
 
   const saveNote = async (id, text) => {
@@ -201,7 +205,12 @@ const SessionActive = ({ session, onSessionEnded }) => {
           <ElapsedTime since={session.started_at} className="muted" />
         </div>
         <div className="workout-actions">
-          <NoteButton subject="this workout" note={notes[session.id]} onSave={text => saveNote(session.id, text)} />
+          <NoteButton
+            subject="this workout"
+            note={notes[session.id]}
+            lastNote={session.last_note}
+            onSave={text => saveNote(session.id, text)}
+          />
           <button onClick={() => setDialog(setCount > 0 ? 'finish' : 'discard')} className="btn">Finish</button>
         </div>
       </div>
@@ -213,6 +222,7 @@ const SessionActive = ({ session, onSessionEnded }) => {
             <NoteButton
               subject={exerciseName(current)}
               note={notes[current.id]}
+              lastNote={current.last_note}
               onSave={text => saveNote(current.id, text)}
             />
           </div>
@@ -278,18 +288,8 @@ const SessionActive = ({ session, onSessionEnded }) => {
           </div>
 
           <div className="set-actions">
-            {exerciseDone && (
-              <button type="button" className="btn btn-primary" onClick={() => goToExercise(next)}>
-                Next: {exerciseName(next)}
-              </button>
-            )}
-            <button
-              key={exerciseDone ? 'another' : 'log'} // A new element, so it does not fade from orange next to the Next button
-              type="submit"
-              className={`btn ${exerciseDone ? '' : 'btn-primary'}`}
-              disabled={saving || !(parseInt(reps, 10) > 0)}
-            >
-              {saving ? 'Saving…' : editingSet ? `Save set ${setNumber}` : exerciseDone ? 'Log another set' : 'Log set'}
+            <button type="submit" className="btn btn-primary" disabled={saving || !(parseInt(reps, 10) > 0)}>
+              {saving ? 'Saving…' : editingSet ? `Save set ${setNumber}` : 'Log set'}
             </button>
             {editingSet && (
               <>
@@ -333,10 +333,13 @@ const SessionActive = ({ session, onSessionEnded }) => {
       {restView === 'open' && !editingSet && (
         <RestScreen
           since={restSince}
-          exerciseName={exerciseName(upcoming)}
-          setNumber={upcomingSets.length + 1}
-          {...upcomingSet}
-          onStart={startNextSet}
+          exerciseName={exerciseName(current)}
+          setNumber={setNumber}
+          weight={weight}
+          reps={reps}
+          autoOpen={autoOpenRest}
+          onAutoOpenChange={saveAutoOpenRest}
+          onStart={() => setRestView('done')}
           onHide={() => setRestView('hidden')}
         />
       )}

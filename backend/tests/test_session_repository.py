@@ -560,6 +560,27 @@ class TestSessionRepository:
         assert params["session_exercises.limit"] == "1"
         assert not any("template" in value for value in params.values())
     
+    def test_get_last_notes(self):
+        """Test that notes come from the newest completed session of the template."""
+        row = {"notes": "Slept badly", "session_exercises": [{"exercise_id": "ex-1", "notes": "Seat 4"}]}
+        repo, session = self._repo_with_rows([row])
+        user_id = uuid4()
+        
+        assert repo.get_last_notes(user_id, "template-1") == row
+        
+        params = session.request.call_args.kwargs["params"]
+        assert params["user_id"] == f"eq.{user_id}"
+        assert params["template_id"] == "eq.template-1"
+        assert params["status"] == "eq.completed"
+        assert params["order"] == "started_at.desc"
+        assert params["limit"] == "1"
+    
+    def test_get_last_notes_none(self):
+        """Test a template that was never completed."""
+        repo, _ = self._repo_with_rows([])
+        
+        assert repo.get_last_notes(uuid4(), "template-1") is None
+    
     def test_update_session_exercise(self):
         """Test that only the exercise in the given session is updated."""
         repo, session = self._repo_with_rows([{"id": "se-1", "notes": "Seat 4"}])

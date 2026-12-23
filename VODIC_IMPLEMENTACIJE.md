@@ -14,12 +14,13 @@ Agent menja status u istom commitu u kom završava celinu.
 |---|---|---|---|---|---|---|
 | 0 | Dokumenti u repou | `v3` | `v1` | | 0 | završeno |
 | 1 | Brže učitavanje i „Last" iz bilo kog treninga | `fix/workout-loading` | već napravljena | **`v1`** | 2 | u produkciji |
-| 2 | Beleške za trening i vežbu | `feature/workout-notes` | `v3` | `v3` | 1 | u v3 |
-| 3 | Dodavanje i zamena vežbe tokom treninga | `feature/change-exercises` | `v3` | `v3` | 3 | u v3 |
-| 3b | Preskakanje vežbe za taj dan | `feature/skip-exercise` | `v3` | `v3` | 3b | u v3 |
-| 4 | Čuvanje template-a u Finish | `feature/finish-template` | `v3` | `v3` | 4 | u v3 |
-| 5 | Vreme od poslednje serije | `feature/rest-time` | `v3` | `v3` | 5 | u v3 |
-| Puštanje | Celine 2 do 5 zajedno | `v3` | | **`v1`** | | čeka merge |
+| 2 | Beleške za trening i vežbu | `feature/workout-notes` | `v3` | `v3` | 1 | u produkciji |
+| 3 | Dodavanje i zamena vežbe tokom treninga | `feature/change-exercises` | `v3` | `v3` | 3 | u produkciji |
+| 3b | Preskakanje vežbe za taj dan | `feature/skip-exercise` | `v3` | `v3` | 3b | u produkciji |
+| 4 | Čuvanje template-a u Finish | `feature/finish-template` | `v3` | `v3` | 4 | u produkciji |
+| 5 | Vreme od poslednje serije | `feature/rest-time` | `v3` | `v3` | 5 | u produkciji |
+| Puštanje | Celine 2 do 5 zajedno | `v3` | | **`v1`** | | završeno |
+| 7 | Dorade posle puštanja: prošle beleške, prekidač za pauzu, stanje servera | `feature/workout-improvements` | `v1` | **`v1`** | | čeka merge |
 | 6 | Uklanjanje starog endpointa | `fix/remove-last-workout-endpoint` | `v1` | **`v1`** | 2, „Naknadno" | nije početo |
 
 Statusi: `nije početo`, `u toku`, `čeka merge`, `u v3`, `u produkciji`, `završeno`, `blokirano: <razlog>`.
@@ -108,13 +109,13 @@ Jedna celina, jedna grana, jedan commit. Commit može da sadrži više stvari ak
 
 Ne pitati ponovo.
 
-- Beleška na vežbi važi samo za taj trening. Vidi se i u istoriji, a sledeći put se ne prikazuje.
+- Beleška na vežbi važi samo za taj trening. Vidi se i u istoriji, a u sledećem treningu istog template-a stoji kao prošla (celina 7).
 - Beleške se otvaraju preko ikonice.
 - Čuvanje template-a se nudi na kraju, u Finish: novi sa nazivom, ažuriranje postojećeg ili preskakanje.
 - Vežba koja već ima serije ne može da se zameni.
 - „Last" se traži po vežbi, iz bilo kog treninga.
 - Nova vežba može da se napravi bez izlaska iz treninga.
-- Vreme od poslednje serije se prikazuje bez podešavanja, zvuka i obaveštenja.
+- Vreme od poslednje serije se prikazuje bez zvuka i obaveštenja. Prekidačem se bira da li se ekran sam otvara (celina 7).
 - Vežba bez ijedne serije u završenom treningu je preskočena. Tokom treninga nema oznake, `Skip` samo otvara sledeću vežbu.
 - Finish ne pita za vežbe bez serija. Ako u celom treningu nema nijedne serije, nudi samo `Discard workout`.
 - „Skipped" piše samo u novim treninzima, stari zadržavaju „No sets".
@@ -475,3 +476,11 @@ Agent upisuje svaki odgovor korisnika.
 | 23.12.2026. | 5 | Šta posle duge pauze? | Broji dalje |
 | 23.12.2026. | 5 | Šta pauza nudi kad je urađeno serija koliko i prošli put? | Sledeću vežbu, `Start Squat`. Još jedna serija iste vežbe ide preko `Hide` |
 | 23.12.2026. | 5 | Šta kad se strana osveži usred pauze? | Ponovo se otvori sa tačnim vremenom. Sakrivena ili završena pauza ostaje takva |
+| 23.12.2026. | Puštanje | Kada su celine 2 do 5 puštene u produkciju? | 23.12.2026. |
+| 23.12.2026. | 7 | Kako se prenosi beleška na sledeći trening? | Trening istog template-a je prikazuje kao „Last time" iznad praznog polja, i za trening i za vežbu. Važi samo za taj jedan trening |
+| 23.12.2026. | 7 | Iz kog treninga je prošla beleška? | Iz poslednjeg završenog treninga tog template-a, odbačeni se preskaču |
+| 23.12.2026. | 7 | Kako se označava? | Tačka na ikonici beleške, stoji ceo trening |
+| 23.12.2026. | 7 | Gde je prekidač za ekran pauze? | Na samom ekranu pauze. Kad je isključen, ostaje `Rest 1:32` pored broja serije |
+| 23.12.2026. | 7 | Gde se to podešavanje čuva? | Uz nalog u Supabase-u (`user_metadata`), pa važi svuda i ne traži SQL |
+| 23.12.2026. | 7 | Da li se posle istog broja serija kao prošli put nudi sledeća vežba? | Ne, ni u formi ni u pauzi. Menja odluku iz celine 5 |
+| 23.12.2026. | 7 | Kako se vidi da server spava? | Tačka na vrhu: zelena kad radi, žuta dok se budi, crvena bez veze. Dok je aplikacija na ekranu proverava ga svakog minuta, pa ne može da zaspi |

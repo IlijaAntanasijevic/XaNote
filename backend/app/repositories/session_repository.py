@@ -448,6 +448,31 @@ class SessionRepository(BaseRepository):
             if exercise["session_exercises"]
         }
     
+    def get_last_notes(self, user_id: UUID, template_id: str) -> Optional[Dict[str, Any]]:
+        """
+        Retrieve the notes from the last completed session of a template.
+        
+        Args:
+            user_id: UUID of the user (for data isolation)
+            template_id: ID of the template
+            
+        Returns:
+            Dict with 'notes' of the session and its 'session_exercises' (exercise_id, notes),
+            or None if the template has no completed session
+        """
+        response = (
+            self.client.table(self.table_name)
+            .select("notes, session_exercises(exercise_id, notes)")
+            .eq("user_id", str(user_id))
+            .eq("template_id", template_id)
+            .eq("status", "completed")
+            .order("started_at", desc=True)
+            .limit(1)
+            .execute()
+        )
+        
+        return response.data[0] if response.data else None
+    
     def _format_session(self, session: Dict[str, Any]) -> Dict[str, Any]:
         """Flatten the template and order the exercises of a nested select."""
         # Extract template info if available

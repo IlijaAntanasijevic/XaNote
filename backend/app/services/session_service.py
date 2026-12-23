@@ -189,6 +189,8 @@ class SessionService:
             Dict containing the active session with exercises, or None if no active session.
             Each exercise has 'last_sets' from its last completed session, in any template;
             the key is missing when they could not be loaded.
+            The session and its exercises have 'last_note' from the last completed session 
+            of the same template, if there is one.
         """
         session = self.session_repository.get_active_session_with_exercises(user_id)
         
@@ -203,6 +205,18 @@ class SessionService:
             except Exception as e:
                 # The workout works without them, only the suggestions are missing
                 logger.error(f"Failed to load last sets for user {user_id}: {str(e)}")
+        
+        if session and session.get("template_id"):
+            try:
+                last = self.session_repository.get_last_notes(user_id, session["template_id"])
+                if last:
+                    session["last_note"] = last["notes"]
+                    notes = {e["exercise_id"]: e["notes"] for e in last["session_exercises"]}
+                    for exercise in session["exercises"]:
+                        exercise["last_note"] = notes.get(exercise["exercise_id"])
+            except Exception as e:
+                # The workout works without them too
+                logger.error(f"Failed to load last notes for user {user_id}: {str(e)}")
         
         return session
 
