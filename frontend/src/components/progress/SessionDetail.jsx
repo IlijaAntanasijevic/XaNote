@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import progressService from '../../services/progressService'
-import { formatDate, formatDuration, formatSets } from '../../utils/formatters'
+import { formatDate, formatDuration, formatSets, noSetsLabel } from '../../utils/formatters'
 
 /**
  * SessionDetail Component
@@ -83,7 +83,7 @@ const SessionDetail = () => {
                 <br />
                 {exercise.exercise_sets?.length > 0
                   ? formatSets(exercise.exercise_sets)
-                  : <span className="muted">No sets</span>}
+                  : <span className="muted">{noSetsLabel(session.started_at)}</span>}
                 {exercise.notes && <span className="note">{exercise.notes}</span>}
               </span>
             </li>

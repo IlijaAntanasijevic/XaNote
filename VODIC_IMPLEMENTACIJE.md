@@ -15,7 +15,8 @@ Agent menja status u istom commitu u kom završava celinu.
 | 0 | Dokumenti u repou | `v3` | `v1` | | 0 | završeno |
 | 1 | Brže učitavanje i „Last" iz bilo kog treninga | `fix/workout-loading` | već napravljena | **`v1`** | 2 | u produkciji |
 | 2 | Beleške za trening i vežbu | `feature/workout-notes` | `v3` | `v3` | 1 | u v3 |
-| 3 | Dodavanje i zamena vežbe tokom treninga | `feature/change-exercises` | `v3` | `v3` | 3 | čeka merge |
+| 3 | Dodavanje i zamena vežbe tokom treninga | `feature/change-exercises` | `v3` | `v3` | 3 | u v3 |
+| 3b | Preskakanje vežbe za taj dan | `feature/skip-exercise` | `v3` | `v3` | 3b | čeka merge |
 | 4 | Čuvanje template-a u Finish | `feature/finish-template` | `v3` | `v3` | 4 | nije početo |
 | 5 | Vreme od poslednje serije | `feature/rest-time` | `v3` | `v3` | 5 | nije početo |
 | Puštanje | Celine 2 do 5 zajedno | `v3` | | **`v1`** | | nije početo |
@@ -30,7 +31,7 @@ Celine idu redom, jedna po jedna. Skoro sve menjaju `SessionActive.jsx`, pa bi p
 ```
 v1  ──●── celina 1 ──●─────────────────────────●── puštanje v3 ──●── celina 6
       │              │ v1 se prenosi u v3      │
-v3    └──────────────●── 2 ── 3 ── 4 ── 5 ─────┘
+v3    └──────────────●── 2 ─ 3 ─ 3b ─ 4 ─ 5 ───┘
 ```
 
 - **`v1` je produkcija.** Svaki merge u nju odmah pušta frontend na Vercel.
@@ -114,6 +115,10 @@ Ne pitati ponovo.
 - „Last" se traži po vežbi, iz bilo kog treninga.
 - Nova vežba može da se napravi bez izlaska iz treninga.
 - Vreme od poslednje serije se prikazuje bez podešavanja, zvuka i obaveštenja.
+- Vežba bez ijedne serije u završenom treningu je preskočena. Tokom treninga nema oznake, `Skip` samo otvara sledeću vežbu.
+- Finish ne pita za vežbe bez serija. Ako u celom treningu nema nijedne serije, nudi samo `Discard workout`.
+- „Skipped" piše samo u novim treninzima, stari zadržavaju „No sets".
+- Preskočena vežba uvek ostaje u template-u, i pri ažuriranju i u novom.
 - Arhiviranje vežbi nije deo ovog posla.
 
 **Najvažnije pravilo celog posla: unete serije se nikad ne smeju izgubiti.**
@@ -236,6 +241,37 @@ Trening već ima svoju kopiju spiska, pa novi template za ovo nije potreban. Ser
 
 ---
 
+## Celina 3b: preskakanje vežbe
+
+- **Branch:** `feature/skip-exercise`
+- **Commit:** `Skip an exercise and show it as skipped in history`
+
+**Problem.** Vežba je u template-u, ali je korisnik tog dana ne radi. Nema način da je preskoči: 0 ponavljanja ne može da se upiše, dugme za sledeću vežbu se pojavi tek posle svih serija, a vežbu ne želi da obriše iz template-a.
+
+**Šta se radi**
+
+- `Skip` kod vežbe koja nema serije otvara sledeću vežbu.
+- U istoriji takva vežba piše „Skipped". Stari treninzi zadržavaju „No sets".
+
+Samo FE. Baza i server se ne menjaju. Tabela posledica je u planu, faza 3b, i ona je spisak za proveru.
+
+**Mora da važi**
+
+- `Skip` ne upisuje i ne briše ništa. Template ostaje isti.
+- Ne upisuje se serija sa 0 ponavljanja, jer bi pokvarila „Last" i grafikon.
+- Vežba sa bar jednom serijom nije preskočena i nema `Skip`.
+- Korisnik može da se vrati na preskočenu vežbu i unese seriju.
+- `Log set` ostaje glavno dugme i vidljiv je bez skrolovanja na telefonu.
+
+**Pitaj pre početka**
+
+- Gde stoji `Skip`, kad je na istom mestu već `Replace exercise` iz celine 3? Pokazati predlog, najbolje sliku.
+- Šta kad u celom treningu nema nijedne serije: Finish ga sačuva kao trening sa svim preskočenim vežbama (kao sada), ili ponudi samo `Discard workout`?
+
+**Gotovo je kad** korisnik preskoči vežbu, završi trening i u istoriji vidi „Skipped", a sledeći trening iz istog template-a ima tu vežbu i „Last" sa poslednjim stvarnim serijama.
+
+---
+
 ## Celina 4: čuvanje template-a u Finish
 
 - **Branch:** `feature/finish-template`
@@ -257,7 +293,6 @@ Trening već ima svoju kopiju spiska, pa novi template za ovo nije potreban. Ser
 
 **Pitaj pre početka**
 
-- Da li u template ulaze i vežbe koje su tog dana preskočene (predlog iz plana: da)?
 - Da li završen trening u istoriji zadržava naziv starog template-a (predlog iz plana: da) ili dobija naziv novog?
 - Da li rizik od praznog template-a rešiti sada na serveru ili ostaviti kako jeste?
 
@@ -343,8 +378,8 @@ Agent ovo ne radi umesto tebe. Baza je izuzetak, ako mu potvrdiš tačan SQL.
 |---|---|---|
 | Celina 1 je gotova | Spoji PR u `v1`, po koracima ispod | **Da** |
 | Pre probe celine 2 | **Dodaj kolone u bazu** (SQL ispod) | Baza da, aplikacija ne |
-| Celine 2, 3, 4 i 5 | Pogledaj i spoji svaki PR u `v3` | Ne |
-| Sve četiri su u `v3` | Spoji PR `v3` u `v1`, po koracima ispod | **Da** |
+| Celine 2, 3, 3b, 4 i 5 | Pogledaj i spoji svaki PR u `v3` | Ne |
+| Sve su u `v3` | Spoji PR `v3` u `v1`, po koracima ispod | **Da** |
 | Bar 7 dana posle celine 1 u produkciji | Spoji celinu 6 u `v1` | **Da** |
 
 ### Svaki merge u `v1`
@@ -364,9 +399,11 @@ Agent ovo ne radi umesto tebe. Baza je izuzetak, ako mu potvrdiš tačan SQL.
 - [ ] Unesi seriju. Vreme odmora krene.
 - [ ] Upiši belešku za trening i za vežbu.
 - [ ] Dodaj vežbu i unesi joj seriju. Zameni neku praznu vežbu.
+- [ ] Jednu vežbu preskoči sa `Skip`.
 - [ ] Osveži stranu. Obe serije i obe beleške su i dalje tu.
 - [ ] U Finish sačuvaj nov template i završi trening.
-- [ ] U istoriji su sve serije i beleške, a na strani Templates je nov template.
+- [ ] U istoriji su sve serije i beleške, a preskočena vežba piše „Skipped".
+- [ ] Na strani Templates je nov template, i u njemu je i preskočena vežba.
 
 **Posle celine 6:** pokreni trening. „Last" i dalje radi.
 
@@ -423,3 +460,9 @@ Agent upisuje svaki odgovor korisnika.
 | 23.12.2026. | 3 | Šta se otvara posle dodavanja? | Ostaje trenutna vežba |
 | 23.12.2026. | 3 | Šta biva sa beleškom kad se vežba zameni? | Briše se |
 | 23.12.2026. | 3 | Gde stoji dugme za zamenu? | Tekst `Replace exercise` ispod `Log set`, samo dok vežba nema serije |
+| 23.12.2026. | 3b | Kako se beleži da vežba danas nije rađena? | Bez oznake u treningu: `Skip` samo otvara sledeću vežbu, a vežba bez serija je preskočena kad se trening završi |
+| 23.12.2026. | 3b | Šta kad se pritisne Finish, a neka vežba nema serija? | Sama postaje preskočena, bez pitanja i podsetnika |
+| 23.12.2026. | 3b | Kako se vidi u istoriji? | „Skipped" samo u novim treninzima, stari zadržavaju „No sets" |
+| 23.12.2026. | 3b | Gde stoji `Skip`? | Ispod naziva vežbe, odmah desno od `Set 1`, dalje od ikonice za belešku. Samo dok vežba nema serije |
+| 23.12.2026. | 3b | Šta kad u celom treningu nema nijedne serije? | Finish nudi samo `Discard workout` ili nastavak treninga |
+| 23.12.2026. | 4 | Da li preskočene vežbe ulaze u template? | Da, uvek, i u postojeći i u nov |

@@ -175,7 +175,7 @@ const SessionActive = ({ session, onSessionEnded }) => {
         </div>
         <div className="workout-actions">
           <NoteButton subject="this workout" note={notes[session.id]} onSave={text => saveNote(session.id, text)} />
-          <button onClick={() => setDialog('finish')} className="btn">Finish</button>
+          <button onClick={() => setDialog(setCount > 0 ? 'finish' : 'discard')} className="btn">Finish</button>
         </div>
       </div>
 
@@ -189,7 +189,14 @@ const SessionActive = ({ session, onSessionEnded }) => {
               onSave={text => saveNote(current.id, text)}
             />
           </div>
-          <p className="muted">Set {setNumber}</p>
+          <div className="set-line">
+            <span className="muted">Set {setNumber}</span>
+            {sets.length === 0 && next && (
+              <button type="button" className="btn btn-text" onClick={() => goToExercise(next)} disabled={saving}>
+                Skip
+              </button>
+            )}
+          </div>
 
           <NumberStepper
             label="kg"
@@ -322,7 +329,11 @@ const SessionActive = ({ session, onSessionEnded }) => {
             ) : (
               <>
                 <h2 id="end-title">Discard workout?</h2>
-                <p>It won&apos;t appear in your history, and you won&apos;t be able to see the sets you logged. To keep them, finish the workout instead.</p>
+                <p>
+                  {setCount > 0
+                    ? 'It won\'t appear in your history, and you won\'t be able to see the sets you logged. To keep them, finish the workout instead.'
+                    : 'You haven\'t logged any sets, so it won\'t appear in your history.'}
+                </p>
                 <div className="modal-actions">
                   <button className="btn" onClick={() => setDialog(null)} disabled={ending}>Keep training</button>
                   <button className="btn btn-text danger" onClick={() => endSession(sessionService.cancel)} disabled={ending}>
