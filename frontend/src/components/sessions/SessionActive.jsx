@@ -191,7 +191,12 @@ const SessionActive = ({ session, onSessionEnded }) => {
           <ElapsedTime since={session.started_at} className="muted" />
         </div>
         <div className="workout-actions">
-          <NoteButton subject="this workout" note={notes[session.id]} onSave={text => saveNote(session.id, text)} />
+          <NoteButton
+            subject="this workout"
+            note={notes[session.id]}
+            lastNote={session.last_note}
+            onSave={text => saveNote(session.id, text)}
+          />
           <button onClick={() => setDialog(setCount > 0 ? 'finish' : 'discard')} className="btn">Finish</button>
         </div>
       </div>
@@ -203,6 +208,7 @@ const SessionActive = ({ session, onSessionEnded }) => {
             <NoteButton
               subject={exerciseName(current)}
               note={notes[current.id]}
+              lastNote={current.last_note}
               onSave={text => saveNote(current.id, text)}
             />
           </div>

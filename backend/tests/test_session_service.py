@@ -73,6 +73,7 @@ class TestSessionService:
         mock_session_repo.get_last_sets.return_value = {
             "ex-1": [{"set_number": 1, "weight": 80, "reps": 8}]
         }
+        mock_session_repo.get_last_notes.return_value = None
         
         # Create service and inject mocks
         service = SessionService()
@@ -308,6 +309,48 @@ class TestSessionService:
         
         # A missing key, not an empty list, which would mean there were no sets last time
         assert result["exercises"] == [{"exercise_id": "ex-1"}]
+    
+    @pytest.mark.asyncio
+    async def test_get_active_session_last_notes(self):
+        """Test that notes of the last session of the template come next to today's."""
+        user_id = uuid4()
+        mock_session_repo = Mock()
+        mock_session_repo.get_active_session_with_exercises.return_value = {
+            "template_id": "template-1",
+            "notes": None,
+            "exercises": [{"exercise_id": "ex-1", "notes": "Today"}, {"exercise_id": "ex-2", "notes": None}]
+        }
+        mock_session_repo.get_last_sets.return_value = {}
+        mock_session_repo.get_last_notes.return_value = {
+            "notes": "Slept badly",
+            "session_exercises": [{"exercise_id": "ex-1", "notes": "Seat 4"}, {"exercise_id": "ex-3", "notes": "Old"}]
+        }
+        
+        service = SessionService()
+        service.session_repository = mock_session_repo
+        
+        result = await service.get_active_session(user_id)
+        
+        assert (result["notes"], result["last_note"]) == (None, "Slept badly")
+        assert [(e["notes"], e["last_note"]) for e in result["exercises"]] == [("Today", "Seat 4"), (None, None)]
+        mock_session_repo.get_last_notes.assert_called_once_with(user_id, "template-1")
+    
+    @pytest.mark.asyncio
+    async def test_get_active_session_without_last_notes(self):
+        """Test that the session is still returned when the last notes fail to load."""
+        mock_session_repo = Mock()
+        mock_session_repo.get_active_session_with_exercises.return_value = {
+            "template_id": "template-1", "exercises": [{"exercise_id": "ex-1"}]
+        }
+        mock_session_repo.get_last_sets.return_value = {}
+        mock_session_repo.get_last_notes.side_effect = Exception("Connection lost")
+        
+        service = SessionService()
+        service.session_repository = mock_session_repo
+        
+        result = await service.get_active_session(uuid4())
+        
+        assert result["exercises"] == [{"exercise_id": "ex-1", "last_sets": []}]
     
     @pytest.mark.asyncio
     async def test_get_active_session_database_error(self):
