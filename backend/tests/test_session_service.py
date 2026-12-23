@@ -5,13 +5,15 @@ import pytest
 from uuid import uuid4
 from datetime import datetime, timezone
 from unittest.mock import Mock, MagicMock
+from app.services.exercise_service import ExerciseNotFoundError
 from app.services.session_service import (
+    SessionExerciseConflictError,
     SessionService, 
     SessionNotFoundError, 
     ActiveSessionExistsError,
     SessionNotActiveError
 )
-from app.models.schemas import SessionExerciseEdit, WorkoutSessionCreate, WorkoutSessionUpdate, SessionStatus
+from app.models.schemas import SessionExerciseAdd, SessionExerciseEdit, WorkoutSessionCreate, WorkoutSessionUpdate, SessionStatus
 from app.services.set_service import SessionExerciseNotFoundError
 
 
@@ -393,3 +395,131 @@ class TestSessionService:
         
         with pytest.raises(SessionExerciseNotFoundError):
             await service.update_session_exercise(uuid4(), uuid4(), uuid4(), SessionExerciseEdit(notes="x"))
+
+
+class TestChangeSessionExercises:
+    """Adding and replacing exercises in the active session."""
+    
+    def setup_method(self):
+        self.user_id, self.session_id = uuid4(), uuid4()
+        self.new_id = uuid4()
+        self.bench = self._exercise(0, sets=[{"id": "set-1", "set_number": 1}])
+        self.row = self._exercise(1)
+        self.exercises = [self.bench, self.row]
+        
+        self.service = SessionService()
+        self.repo = self.service.session_repository = Mock()
+        self.service.exercise_repository = Mock()
+        self.repo.get_last_sets.return_value = {str(self.new_id): [{"set_number": 1}]}
+        self.repo.get_active_session_with_exercises.side_effect = lambda user_id: {
+            "id": str(self.session_id), "exercises": self.exercises
+        }
+        self.repo.insert_session_exercise.side_effect = lambda session_id, exercise_id, order_index, following: \
+            self.exercises.insert(order_index, self._exercise(order_index, exercise_id))
+        self.repo.update_session_exercise.side_effect = lambda session_id, session_exercise_id, data: \
+            next(e for e in self.exercises if e["id"] == str(session_exercise_id)).update(data)
+    
+    def _exercise(self, order_index, exercise_id=None, sets=()):
+        return {
+            "id": str(uuid4()),
+            "exercise_id": str(exercise_id or uuid4()),
+            "order_index": order_index,
+            "notes": "Seat 4",
+            "exercise_sets": list(sets)
+        }
+    
+    async def _add(self, **data):
+        return await self.service.add_session_exercise(
+            self.session_id, self.user_id, SessionExerciseAdd(exercise_id=self.new_id, **data)
+        )
+    
+    async def _replace(self, exercise, exercise_id):
+        return await self.service.update_session_exercise(
+            self.session_id, exercise["id"], self.user_id, SessionExerciseEdit(exercise_id=exercise_id)
+        )
+    
+    @pytest.mark.asyncio
+    async def test_add_after_an_exercise(self):
+        added = await self._add(after_id=self.bench["id"])
+        
+        assert added["exercise_id"] == str(self.new_id)
+        assert added["last_sets"] == [{"set_number": 1}]
+        self.repo.insert_session_exercise.assert_called_once()
+        assert self.exercises == [self.bench, added, self.row]
+        assert self.repo.insert_session_exercise.call_args.args[2] == 1
+    
+    @pytest.mark.asyncio
+    async def test_add_without_a_place(self):
+        """Test that the exercise goes last, also in a session without exercises."""
+        await self._add()
+        self.repo.insert_session_exercise.assert_called_with(self.session_id, self.new_id, 2, [])
+        
+        self.exercises.clear()
+        await self._add()
+        self.repo.insert_session_exercise.assert_called_with(self.session_id, self.new_id, 0, [])
+    
+    @pytest.mark.asyncio
+    async def test_add_twice(self):
+        """Test that a repeated request returns the exercise with its sets, not a second one."""
+        added = await self._add(after_id=self.bench["id"])
+        added["exercise_sets"] = [{"id": "set-2", "set_number": 1}]
+        
+        assert await self._add(after_id=self.bench["id"]) == added
+        self.repo.insert_session_exercise.assert_called_once()
+    
+    @pytest.mark.asyncio
+    async def test_add_after_exercise_from_another_session(self):
+        with pytest.raises(SessionExerciseNotFoundError):
+            await self._add(after_id=uuid4())
+        self.repo.insert_session_exercise.assert_not_called()
+    
+    @pytest.mark.asyncio
+    async def test_exercise_of_another_user(self):
+        self.service.exercise_repository.exercise_exists.return_value = False
+        
+        with pytest.raises(ExerciseNotFoundError):
+            await self._add()
+        with pytest.raises(ExerciseNotFoundError):
+            await self._replace(self.row, self.new_id)
+        self.repo.insert_session_exercise.assert_not_called()
+        self.repo.update_session_exercise.assert_not_called()
+    
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("exists, error", [(True, SessionNotActiveError), (False, SessionNotFoundError)])
+    async def test_session_that_is_not_the_active_one(self, exists, error):
+        self.session_id = uuid4()
+        self.repo.get_active_session_with_exercises.side_effect = None
+        self.repo.get_active_session_with_exercises.return_value = {"id": str(uuid4()), "exercises": []}
+        self.repo.session_exists.return_value = exists
+        
+        with pytest.raises(error):
+            await self._add()
+        with pytest.raises(error):
+            await self._replace(self.row, self.new_id)
+    
+    @pytest.mark.asyncio
+    async def test_replace(self):
+        """Test that the exercise keeps its place, loses its note and gets its own last sets."""
+        replaced = await self._replace(self.row, self.new_id)
+        
+        assert replaced["id"] == self.row["id"]
+        assert replaced["last_sets"] == [{"set_number": 1}]
+        self.repo.update_session_exercise.assert_called_once_with(
+            self.session_id, self.row["id"], {"exercise_id": str(self.new_id), "notes": None}
+        )
+        
+        # A repeated request must not remove a note written in the meantime
+        assert await self._replace(self.row, self.new_id) == replaced
+        self.repo.update_session_exercise.assert_called_once()
+    
+    @pytest.mark.asyncio
+    async def test_replace_exercise_with_sets(self):
+        with pytest.raises(SessionExerciseConflictError):
+            await self._replace(self.bench, self.new_id)
+        self.repo.update_session_exercise.assert_not_called()
+    
+    @pytest.mark.asyncio
+    async def test_replace_with_exercise_already_in_session(self):
+        with pytest.raises(SessionExerciseConflictError):
+            await self._replace(self.row, self.bench["exercise_id"])
+        self.repo.update_session_exercise.assert_not_called()

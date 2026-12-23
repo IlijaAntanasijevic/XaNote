@@ -563,6 +563,25 @@ class TestSessionRepository:
         assert params["id"] == f"eq.{session_exercise_id}"
         assert params["session_id"] == f"eq.{session_id}"
     
+    def test_insert_session_exercise(self):
+        """Test that the exercises after the new one move first, all in one request."""
+        repo, session = self._repo_with_rows([])
+        session_id, exercise_id = uuid4(), uuid4()
+        
+        repo.insert_session_exercise(session_id, exercise_id, 1, [
+            {"id": "se-2", "exercise_id": "ex-2", "order_index": 1, "notes": "Seat 4"},
+            {"id": "se-3", "exercise_id": "ex-3", "order_index": 2, "notes": None}
+        ])
+        
+        session.request.assert_called_once()
+        rows = session.request.call_args.kwargs["json"]
+        assert [(r["exercise_id"], r["order_index"]) for r in rows] == [
+            ("ex-3", 3), ("ex-2", 2), (str(exercise_id), 1)
+        ]
+        assert [r["id"] for r in rows[:2]] == ["se-3", "se-2"]
+        # Only these columns are written, so notes stay as they are
+        assert all(set(r) == {"id", "session_id", "exercise_id", "order_index"} for r in rows)
+    
     def _repo_with_rows(self, rows):
         """Repository on a real query builder whose HTTP session answers with the given rows."""
         client = SyncPostgrestClient("http://test")

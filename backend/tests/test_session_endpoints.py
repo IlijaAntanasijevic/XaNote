@@ -315,6 +315,36 @@ class TestSessionEndpoints:
                 
                 assert client.put(url, json={"notes": "Seat 4"}).status_code == 404
 
+    def test_change_session_exercises_errors(self, client, mock_user_context, session_id):
+        """Test the status codes of POST and PUT /api/sessions/{id}/exercises."""
+        from app.services.exercise_service import ExerciseNotFoundError
+        from app.services.session_service import SessionExerciseConflictError, SessionNotActiveError
+        
+        url = f"/api/sessions/{session_id}/exercises"
+        body = {"exercise_id": str(uuid4())}
+        with patch('app.services.session_service.SessionService') as MockSessionService:
+            service = AsyncMock()
+            MockSessionService.return_value = service
+            
+            with self._create_mock_context(mock_user_context):
+                service.add_session_exercise.return_value = {"id": "se-1"}
+                assert client.post(url, json=body).status_code == 201
+                
+                for error, expected in (
+                    (ExerciseNotFoundError("x"), 404), 
+                    (SessionNotActiveError("x"), 400), 
+                    (Exception("secret"), 500)
+                ):
+                    service.add_session_exercise.side_effect = error
+                    service.update_session_exercise.side_effect = error
+                    assert client.post(url, json=body).status_code == expected
+                    assert client.put(f"{url}/{uuid4()}", json=body).status_code == expected
+                
+                service.update_session_exercise.side_effect = SessionExerciseConflictError("x")
+                assert client.put(f"{url}/{uuid4()}", json=body).status_code == 409
+                
+                assert client.put(f"{url}/{uuid4()}", json={}).status_code == 422
+
     def test_notes_over_1000_characters(self, client, mock_user_context, session_id):
         """Test that notes that are too long are rejected."""
         with self._create_mock_context(mock_user_context):
