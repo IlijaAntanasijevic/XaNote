@@ -73,6 +73,17 @@
   background: var(--danger);
 }
 
+/* Added to the home screen, iOS blurs the first 27px of the page. Lower screens need the height for Log set */
+@media (display-mode: standalone) and (min-height: 700px) {
+  .App {
+    padding-top: 32px;
+  }
+
+  .server-status {
+    top: 28px;
+  }
+}
+
 .bottom-nav {
   position: fixed;
   inset: auto 0 0;
