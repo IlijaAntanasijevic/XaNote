@@ -1,144 +1,154 @@
-# XaNote - Smart Gym Tracker & Workout Logger
+# XaNote
 
-A minimalist, powerful workout tracking application built with React and FastAPI. Track your exercises, monitor progress, and achieve your fitness goals with our clean, intuitive interface.
+A workout log for the gym, made to be used on a phone between sets. You start a workout from a template, log weight and reps, and see what you did last time.
 
-## 🏋️ Features
+**Live app:** [xa-note.vercel.app](https://xa-note.vercel.app). The free server sleeps when nobody uses it, so the first load can take up to a minute.
 
-- **Exercise Tracking**: Comprehensive exercise database with custom exercise creation
-- **Workout Templates**: Create and save reusable workout routines
-- **Progress Monitoring**: Visual charts and analytics to track your fitness journey
-- **Session Logging**: Easy-to-use interface for logging sets, reps, and weights
-- **User Authentication**: Secure login with Google OAuth integration
-- **Responsive Design**: Works seamlessly on desktop and mobile devices
+## Features
 
-## 🚀 SEO Optimizations
+**During a workout**
+- Weight and reps for the next set are filled in from today's sets and from the last workout with that exercise
+- Correct or delete any logged set
+- Add an exercise, replace one that has no sets yet, or skip it for the day
+- Rest screen with a timer after every set. It can be hidden, or turned off with a switch that is saved with your account
+- Notes for the workout and for each exercise. The next workout from the same template shows them once as "Last time"
+- A reload or a locked phone does not lose anything: the workout continues where it was
 
-This application includes comprehensive SEO optimizations:
+**Around it**
+- Your own exercises and reusable workout templates
+- When the exercises differ from the template at the end, save them to that template or to a new one
+- History of finished workouts, and a weight chart for each exercise
+- Sign in with Google, or with email and password (with email confirmation and password reset)
+- A dot at the top of every page shows if the server is ready, waking up or out of reach
 
-- **Meta Tags**: Dynamic meta tags for each page
-- **Open Graph**: Social media sharing optimization
-- **Structured Data**: JSON-LD schema markup
-- **Sitemap**: XML sitemap for search engines
-- **Robots.txt**: Search engine crawling instructions
-- **Performance**: Optimized loading and Core Web Vitals
-- **Security Headers**: Enhanced security for better SEO ranking
+## Tech stack
 
-## 🛠️ Tech Stack
+| Part | Built with |
+|---|---|
+| Frontend | React 18, React Router 6, Vite 5, Axios, plain CSS |
+| Backend | Python, FastAPI, Pydantic 2, Uvicorn |
+| Database and auth | Supabase (Postgres with row level security, Google OAuth) |
+| Hosting | Vercel (frontend), Render (backend) |
 
-### Frontend
-- React 18
-- React Router DOM
-- Vite
-- React Helmet Async (SEO)
-- Axios
+## Project structure
 
-### Backend
-- FastAPI
-- Python 3.9+
-- Supabase (Database & Auth)
-- Uvicorn
-
-## 📦 Installation
-
-### Prerequisites
-- Node.js 16+
-- Python 3.9+
-- Supabase account
-
-### Frontend Setup
-```bash
-cd frontend
-npm install
-npm run dev
+```
+frontend/src/
+  components/     Pages and components, by feature (auth, exercises, templates, sessions, progress)
+  context/        Signed-in user
+  lib/            Axios client and Supabase client
+  services/       API calls
+  utils/          Helpers and their tests
+backend/
+  main.py         App setup, error handlers, /health
+  app/routes/         HTTP endpoints
+  app/services/       Business logic
+  app/repositories/   Database queries
+  app/models/         Request and response models
+  migrations/     Full database schema, in order
+  tests/          Automated tests
+supabase/         Supabase CLI config and part of the migrations
 ```
 
-### Backend Setup
+## Running locally
+
+You need Node.js 20+, Python 3.11 or 3.12, and a [Supabase](https://supabase.com) project.
+
+### 1. Database
+
+In the Supabase SQL Editor run the files `001` to `008` from `backend/migrations`, in order.
+
+To sign in with Google, turn on the Google provider in Supabase and add your local address (for example `http://localhost:5173/**`) to the redirect URLs.
+
+### 2. Backend
+
 ```bash
 cd backend
+python3 -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env
 uvicorn main:app --reload
 ```
 
-## 🌐 Deployment
+Fill in `backend/.env` before starting:
 
-### Frontend (Vercel)
-1. Connect your GitHub repository to Vercel
-2. Set environment variables in Vercel dashboard
-3. Deploy automatically on push to main branch
+| Variable | Value |
+|---|---|
+| `SUPABASE_URL` | Project URL |
+| `SUPABASE_KEY` | Anon key |
+| `SUPABASE_SERVICE_KEY` | Service role key. Keep it on the server |
+| `CORS_ORIGINS` | Allowed frontend addresses, separated by commas |
+| `FRONTEND_URL` | Frontend address for links in emails |
+| `ENVIRONMENT` | `development` or `production` |
 
-### Backend (Render)
-1. Connect your GitHub repository to Render
-2. Set environment variables in Render dashboard
-3. Deploy automatically on push to main branch
+The API runs on `http://localhost:8000`, with documentation on `/docs` (turned off in production).
 
-## 📊 SEO Features
+### 3. Frontend
 
-### Meta Tags
-- Dynamic page titles and descriptions
-- Open Graph tags for social sharing
-- Twitter Card optimization
-- Canonical URLs
-
-### Technical SEO
-- XML Sitemap (`/sitemap.xml`)
-- Robots.txt (`/robots.txt`)
-- Web App Manifest for PWA features
-- Structured data markup
-- Security headers
-
-### Performance
-- Optimized bundle size
-- Lazy loading
-- Image optimization
-- Fast loading times
-
-## 🔧 Configuration
-
-### Environment Variables
-
-#### Frontend (.env)
-```
-VITE_API_URL=your_backend_url
-VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-VITE_GA_MEASUREMENT_ID=your_google_analytics_id
+```bash
+cd frontend
+npm install
+cp .env.example .env
+npm run dev
 ```
 
-#### Backend (.env)
+Fill in `frontend/.env`:
+
+| Variable | Value |
+|---|---|
+| `VITE_API_URL` | Backend address, `http://localhost:8000` |
+| `VITE_SUPABASE_URL` | Project URL |
+| `VITE_SUPABASE_ANON_KEY` | Anon key |
+
+The app runs on `http://localhost:5173`.
+
+## Tests
+
+```bash
+cd frontend
+npm test
+npm run lint
 ```
-SUPABASE_URL=your_supabase_url
-SUPABASE_KEY=your_supabase_anon_key
-SUPABASE_SERVICE_KEY=your_supabase_service_key
-CORS_ORIGINS=your_frontend_url
-ENVIRONMENT=production
+
+The backend tests use made-up data. The variables below keep them away from the project in your `.env`:
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+SUPABASE_URL=http://127.0.0.1:9 SUPABASE_KEY=aaa.bbb.ccc SUPABASE_SERVICE_KEY=aaa.bbb.ccc python -m pytest
 ```
 
-## 📈 Analytics
+## API
 
-Optional Google Analytics 4 integration for tracking:
-- Page views
-- User interactions
-- Conversion tracking
-- Performance metrics
+Everything except registration, login, email confirmation, token refresh and password reset needs an `Authorization: Bearer <token>` header.
 
-## 🤝 Contributing
+| Path | What it does |
+|---|---|
+| `/api/auth` | Register, log in, confirm email, reset password |
+| `/api/exercises` | Exercises and search |
+| `/api/templates` | Workout templates |
+| `/api/sessions` | Workouts: start, active workout, exercises and sets in it, complete, cancel |
+| `/api/progress` | History, workout details, progress by exercise |
+| `/health` | Server and database status |
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
+## Deployment
 
-## 📄 License
+The production branch is `v1`. A merge into it goes live:
 
-This project is licensed under the MIT License.
+- **Frontend:** Vercel, with `frontend` as the root directory
+- **Backend:** Render, started with `uvicorn main:app --host 0.0.0.0 --port $PORT`
+- **Database:** never changes by itself. Run new migrations before merging the code that needs them
 
-## 🔗 Links
+Set the same environment variables on both hosts, with `ENVIRONMENT=production` and the real addresses in `CORS_ORIGINS` and `FRONTEND_URL`.
 
-- [Live Demo](https://xa-note.vercel.app) - Server takes 1min to load :)
-- [API Documentation](https://your-backend.render.com/docs)
-- [GitHub Repository](https://github.com/yourusername/gym-tracker)
+## Contributing
 
----
+1. Create a branch from `v1`
+2. Make the change, with tests for new logic
+3. Run the tests, lint and build
+4. Open a pull request into `v1`
 
-Built with ❤️ for fitness enthusiasts who value simplicity and effectiveness.
+## License
+
+MIT
