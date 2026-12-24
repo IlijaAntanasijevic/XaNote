@@ -80,6 +80,7 @@ Fill in `backend/.env` before starting:
 | `SUPABASE_SERVICE_KEY` | Service role key. Keep it on the server |
 | `CORS_ORIGINS` | Allowed frontend addresses, separated by commas |
 | `FRONTEND_URL` | Frontend address for links in emails |
+| `EMAIL_PASSWORD` | Gmail app password for the confirmation and password reset emails. Render's free plan blocks SMTP, so they are not sent from there |
 | `ENVIRONMENT` | `development` or `production` |
 
 The API runs on `http://localhost:8000`, with documentation on `/docs` (turned off in production).

@@ -9,6 +9,8 @@ from typing import Optional
 from datetime import datetime, timedelta
 import logging
 
+from app.config import get_settings
+
 logger = logging.getLogger(__name__)
 
 
@@ -20,7 +22,7 @@ class EmailService:
         self.smtp_server = "smtp.gmail.com"
         self.smtp_port = 587
         self.sender_email = "ilija.webdev@gmail.com"
-        self.sender_password = "zphp jgsv ptgu bvbu"
+        self.sender_password = get_settings().email_password
     
     def send_email(self, to_email: str, subject: str, html_content: str) -> bool:
         """
