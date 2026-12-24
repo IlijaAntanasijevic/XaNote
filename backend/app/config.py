@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     supabase_auth_external_apple_client_id: str = ""
     supabase_auth_external_apple_secret: str = ""
     
+    # Gmail app password
+    email_password: str = ""
+    
     # CORS
     cors_origins: str = "http://localhost:3000"
     
